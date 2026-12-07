@@ -1,0 +1,119 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { AppHeader } from "@/components/app-header";
+import { Jasmine } from "@/components/garden-art";
+import { getCurrentPosition } from "@/lib/location";
+import { getSampleCats } from "@/lib/sample-cats";
+
+// The map only works in the browser, so it loads after the page.
+const CatMap = dynamic(() => import("@/components/map/cat-map"), {
+  ssr: false,
+  loading: () => <div className="h-full w-full bg-sage" />,
+});
+
+export function MapHome() {
+  const cats = useMemo(() => getSampleCats(), []);
+  const injured = cats.find((c) => c.status === "injured");
+
+  const [focus, setFocus] = useState<{ id: string; n: number } | null>(null);
+  const [me, setMe] = useState<{ pos: [number, number]; n: number } | null>(null);
+  const [locError, setLocError] = useState("");
+
+  async function showMyLocation() {
+    setLocError("");
+    try {
+      const pos = await getCurrentPosition();
+      setMe({ pos, n: Date.now() });
+    } catch (e) {
+      setLocError((e as Error).message);
+    }
+  }
+
+  return (
+    <div className="fixed inset-x-0 top-0 bottom-[calc(76px+env(safe-area-inset-bottom))] mx-auto max-w-md overflow-hidden bg-sage">
+      <div className="absolute inset-0 z-0">
+        <CatMap cats={cats} focus={focus} me={me} />
+      </div>
+
+      <div className="absolute inset-x-0 top-0 z-[1000]">
+        <AppHeader title="Peter Paws" subtitle={`The Gardens · ${cats.length} cats nearby`} logo>
+          <Link
+            href="/cats"
+            className="flex h-[46px] items-center gap-2.5 rounded-full bg-jasmine px-4 text-[14px] text-[#4A6150] no-underline"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-4-4" />
+            </svg>
+            Find a cat: name, colour or building
+          </Link>
+        </AppHeader>
+
+        {injured && (
+          <button
+            type="button"
+            onClick={() => setFocus({ id: injured.id, n: Date.now() })}
+            className="mx-3 mt-2.5 flex w-[calc(100%-24px)] items-center gap-2.5 rounded-2xl bg-alert px-3.5 py-2.5 text-left text-white shadow-[0_3px_10px_rgba(197,34,31,.35)]"
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+              <path d="M12 3 2 20h20z" />
+              <path d="M12 10v4M12 17h.01" />
+            </svg>
+            <span className="flex-1 text-[14px] leading-snug">
+              <b className="font-script text-[20px] font-bold leading-tight">
+                Injured cat {injured.lastSeenPlace}
+              </b>
+              <br />
+              {injured.concern}
+            </span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true" className="shrink-0">
+              <path d="m9 6 6 6-6 6" />
+            </svg>
+          </button>
+        )}
+      </div>
+
+      <Link
+        href="/memory"
+        className="absolute bottom-6 left-4 z-[1000] flex h-11 items-center gap-2 rounded-full bg-jasmine pl-2 pr-3.5 text-[13px] font-semibold text-forest no-underline shadow-[0_3px_10px_rgba(20,50,30,.25)]"
+      >
+        <span className="flex size-[30px] items-center justify-center rounded-full bg-leaf">
+          <Jasmine size={20} />
+        </span>
+        Remembering Peter (Spotty)
+      </Link>
+
+      <button
+        type="button"
+        onClick={showMyLocation}
+        aria-label="Show my location"
+        className="absolute bottom-6 right-4 z-[1000] flex size-12 items-center justify-center rounded-full bg-jasmine text-[#1A73E8] shadow-[0_2px_8px_rgba(60,64,67,.3)]"
+      >
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+        </svg>
+      </button>
+
+      {locError && (
+        <p
+          role="status"
+          className="absolute bottom-20 right-4 z-[1000] max-w-[220px] rounded-xl bg-jasmine px-3 py-2 text-[13px] text-ink shadow"
+        >
+          {locError}
+        </p>
+      )}
+
+      <span className="absolute bottom-1 right-2 z-[1000] rounded bg-white/85 px-1.5 text-[9px] text-[#3C4043]">
+        ©{" "}
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="text-[#3C4043]">
+          OpenStreetMap
+        </a>{" "}
+        contributors
+      </span>
+    </div>
+  );
+}

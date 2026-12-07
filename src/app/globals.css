@@ -88,3 +88,112 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* ---------- Map pins (cat faces) ---------- */
+.leaflet-container {
+  background: #e3edd6;
+}
+/* Doubled class so it wins over Leaflet's own font */
+.leaflet-container.leaflet-container,
+.leaflet-container .leaflet-popup-content {
+  font-family: var(--font-lora), Georgia, serif;
+}
+.cat-pin {
+  background: none;
+  border: none;
+}
+.cat-pin .pin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  width: 100%;
+}
+.cat-pin .face {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: #fffdf6;
+  box-shadow: 0 2px 8px rgba(20, 50, 30, 0.35);
+}
+.cat-pin .tip {
+  width: 0;
+  height: 0;
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+}
+.cat-pin .tag {
+  margin-top: 2px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+/* Ordinary cat: green ring */
+.pin-ok .face {
+  width: 36px;
+  height: 36px;
+  border: 3px solid #2f6b3f;
+}
+.pin-ok .tip {
+  border-top: 9px solid #2f6b3f;
+}
+/* Injured cat: red ring, glow and label */
+.pin-injured .face {
+  width: 44px;
+  height: 44px;
+  border: 3px solid #c5221f;
+}
+.pin-injured .tip {
+  border-top: 9px solid #c5221f;
+}
+.pin-injured .tag {
+  background: #c5221f;
+  color: #fff;
+}
+.pin-injured .pulse {
+  position: absolute;
+  top: -6px;
+  width: 62px;
+  height: 62px;
+  border-radius: 9999px;
+  background: rgba(197, 34, 31, 0.2);
+  animation: pin-pulse 2s ease-out infinite;
+}
+@keyframes pin-pulse {
+  0% { transform: scale(0.8); opacity: 1; }
+  100% { transform: scale(1.3); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pin-injured .pulse { animation: none; }
+}
+/* Missing cat: amber ring and label */
+.pin-missing .face {
+  width: 40px;
+  height: 40px;
+  border: 3px solid #f9ab00;
+}
+.pin-missing .tip {
+  border-top: 8px solid #f9ab00;
+}
+.pin-missing .tag {
+  background: #fff4d6;
+  color: #7a4a00;
+  border: 1px solid #f9ab00;
+}
+/* The little card that opens when you tap a pin */
+.leaflet-popup-content-wrapper {
+  border-radius: 16px;
+  background: #fffdf6;
+  box-shadow: 0 6px 18px rgba(20, 50, 30, 0.25);
+}
+.leaflet-popup-content {
+  margin: 12px 14px;
+  min-width: 190px;
+}
+.leaflet-popup-tip {
+  background: #fffdf6;
+}
