@@ -27,7 +27,7 @@ function Sync({ pos, onMove }: { pos: [number, number]; onMove: (p: [number, num
 
 export default function LocationMap({ pos, onMove }: { pos: [number, number]; onMove: (p: [number, number]) => void }) {
   return (
-    <div className="relative h-[170px] overflow-hidden rounded-2xl border border-[#D5DECB]">
+    <div className="relative isolate h-[170px] overflow-hidden rounded-2xl border border-[#D5DECB]">
       <MapContainer center={pos} zoom={18} minZoom={15} maxZoom={19} zoomControl={false} attributionControl={false} className="h-full w-full">
         <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} />
         <Sync pos={pos} onMove={onMove} />

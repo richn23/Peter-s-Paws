@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { AppHeader } from "@/components/app-header";
 import { CatFace } from "@/components/cat-face";
 import { LoadError, Loading } from "@/components/load-state";
-import { coatInfo, displayName, matchesSearch, timeAgo, type Cat } from "@/lib/cats";
+import { coatInfo, coatList, coatSwatch, displayName, matchesSearch, timeAgo, type Cat } from "@/lib/cats";
 import { useCats } from "@/lib/use-cats";
 
 const COAT_FILTERS = ["ginger", "black", "white", "grey", "tabby", "cream"];
@@ -22,7 +22,7 @@ export function CatsSearch() {
       (cats ?? []).filter(
         (c) =>
           matchesSearch(c, query) &&
-          (!coat || c.coat === coat) &&
+          (!coat || coatList(c.coat).includes(coat)) &&
           (!building || c.home_building === building),
       ),
     [cats, query, coat, building],
@@ -65,7 +65,7 @@ export function CatsSearch() {
             <Chip key={value} on={coat === value} onClick={() => setCoat(coat === value ? null : value)}>
               <span
                 className="size-[18px] rounded-full border border-[#C9CFC4]"
-                style={{ background: coatInfo(value).colour }}
+                style={{ background: coatSwatch(value) }}
               />
               {coatInfo(value).label}
             </Chip>

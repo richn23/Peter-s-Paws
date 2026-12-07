@@ -73,6 +73,8 @@ export const COATS: { value: string; label: string; colour: string; eyes?: strin
   { value: "ginger", label: "Ginger", colour: "#E8913A" },
   { value: "black", label: "Black", colour: "#3C4043", eyes: "#F2C94C" },
   { value: "white", label: "White", colour: "#FFFFFF" },
+  { value: "black-white", label: "Black & white", colour: "#FFFFFF" },
+  { value: "ginger-white", label: "Ginger & white", colour: "#FFFFFF" },
   { value: "grey", label: "Grey", colour: "#9AA0A6" },
   { value: "tabby", label: "Tabby", colour: "#8D6E4C" },
   { value: "cream", label: "Cream", colour: "#E6C79C" },
@@ -83,8 +85,34 @@ export const COATS: { value: string; label: string; colour: string; eyes?: strin
   { value: "unknown", label: "Not sure", colour: "#B0A898" },
 ];
 
+/** What a colour button's dot looks like, so patterns like tortoiseshell and calico show. */
+export function coatSwatch(value: string): string {
+  switch (value) {
+    case "black-white":
+      return "linear-gradient(90deg, #3C4043 50%, #FFFFFF 50%)";
+    case "ginger-white":
+      return "linear-gradient(90deg, #E8913A 50%, #FFFFFF 50%)";
+    case "tabby":
+      return "repeating-linear-gradient(45deg, #A3825C 0 3px, #5B4430 3px 5px)";
+    case "tortoiseshell":
+      return "radial-gradient(circle at 30% 30%, #D9822B 0 24%, transparent 26%), radial-gradient(circle at 72% 68%, #C46A1F 0 22%, transparent 24%), radial-gradient(circle at 75% 22%, #8A4B1E 0 14%, transparent 16%), #2B211C";
+    case "calico":
+      return "radial-gradient(circle at 28% 30%, #E8913A 0 25%, transparent 27%), radial-gradient(circle at 72% 70%, #2B2B2B 0 23%, transparent 25%), #FFFFFF";
+    default:
+      return coatInfo(value).colour;
+  }
+}
+
+/** A cat can have more than one colour, saved as e.g. "ginger,white". */
+export function coatList(coat: string): string[] {
+  return coat.split(",").map((c) => c.trim()).filter(Boolean);
+}
+
+/** The cat's main colour (the first one picked), with all colours in the label. */
 export function coatInfo(coat: string) {
-  return COATS.find((c) => c.value === coat) ?? COATS[COATS.length - 1];
+  const all = coatList(coat).map((v) => COATS.find((c) => c.value === v)).filter((c) => c !== undefined);
+  if (all.length === 0) return COATS[COATS.length - 1];
+  return { ...all[0], label: all.map((c) => c.label).join(", ") };
 }
 
 // ---------- Search ----------

@@ -5,6 +5,8 @@ const softBackground: Record<string, string> = {
   ginger: "#FBE6D3",
   black: "#E6E8EA",
   white: "#EEF1EC",
+  "black-white": "#EEF1EC",
+  "ginger-white": "#FBE6D3",
   grey: "#ECEFF1",
   tabby: "#F1E7DB",
   cream: "#F7EEDF",
@@ -34,7 +36,7 @@ export function CatFace({ cat, size, ring = false, className = "" }: Props) {
         width: size,
         height: size,
         border,
-        background: softBackground[cat.coat] ?? "#F1EDE4",
+        background: softBackground[coatInfo(cat.coat).value] ?? "#F1EDE4",
       }}
     >
       {cat.photo_url ? (

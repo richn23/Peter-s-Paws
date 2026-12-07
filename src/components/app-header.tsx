@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Bell } from "@/components/bell";
 import { JasmineVine, PawLogo } from "@/components/garden-art";
 
 type Props = {
@@ -29,16 +30,7 @@ export function AppHeader({ title, subtitle, logo = false, children }: Props) {
           <Link href="/about" className="px-1.5 py-3 text-[13px] font-semibold text-jasmine no-underline">
             About
           </Link>
-          <button
-            type="button"
-            aria-label="Notifications"
-            className="relative flex size-11 items-center justify-center rounded-full bg-jasmine/15 text-jasmine"
-          >
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M6 9a6 6 0 0 1 12 0c0 6 2 8 2 8H4s2-2 2-8" />
-              <path d="M10 20a2 2 0 0 0 4 0" />
-            </svg>
-          </button>
+          <Bell />
         </div>
       </div>
 

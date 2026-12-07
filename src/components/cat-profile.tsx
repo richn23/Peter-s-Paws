@@ -6,10 +6,12 @@ import { use, useState } from "react";
 import { CatFace } from "@/components/cat-face";
 import { JasmineVine } from "@/components/garden-art";
 import { LoadError, Loading } from "@/components/load-state";
-import { addAkaName, coatInfo, displayName, formatDate, MAX_AKA, timeAgo, type Cat } from "@/lib/cats";
+import { FeedCard } from "@/components/feed-view";
+import { MemorialView } from "@/components/memorial-view";
+import { addAkaName, coatInfo, displayName, MAX_AKA, timeAgo, type Cat } from "@/lib/cats";
 import { uploadPhoto } from "@/lib/photos";
 import { setCatPhoto } from "@/lib/posts";
-import { useCat, useOpenConcerns } from "@/lib/use-cats";
+import { useCat, useFeed, useOpenConcerns } from "@/lib/use-cats";
 import { getUserName } from "@/lib/user-name";
 
 export function CatProfile({ params }: { params: Promise<{ id: string }> }) {
@@ -19,6 +21,7 @@ export function CatProfile({ params }: { params: Promise<{ id: string }> }) {
   if (loading) return <Loading />;
   if (error) return <LoadError message={error} onRetry={reload} />;
   if (!cat) return <LoadError message="We couldn't find this cat." />;
+  if (cat.is_memorial) return <MemorialView cat={cat} onChange={reload} />;
 
   return <Profile cat={cat} onChange={reload} />;
 }
@@ -52,12 +55,9 @@ function Profile({ cat, onChange }: { cat: Cat; onChange: () => void }) {
 
         <div className="relative flex flex-col items-center gap-1.5">
           <CatFace cat={cat} size={132} className="border-4 border-jasmine" />
-          <span className="mt-1.5 text-sm italic text-mint">{cat.is_memorial ? "In loving memory of" : "Known as"}</span>
+          <span className="mt-1.5 text-sm italic text-mint">Known as</span>
           <h1 className="font-script text-5xl font-bold leading-none text-jasmine">{name}</h1>
           {!cat.photo_url && <AddPhoto cat={cat} onChange={onChange} />}
-          {cat.is_memorial && cat.died_on && (
-            <span className="text-[13px] italic text-mint">Died {formatDate(cat.died_on)}</span>
-          )}
         </div>
       </div>
 
@@ -78,10 +78,6 @@ function Profile({ cat, onChange }: { cat: Cat; onChange: () => void }) {
           </Notice>
         )}
 
-        {cat.is_memorial && cat.memorial_note && (
-          <p className="rounded-2xl border border-line bg-white px-4 py-3 text-[15px] leading-relaxed">{cat.memorial_note}</p>
-        )}
-
         <AkaNames cat={cat} onChange={onChange} />
 
         {/* Quick facts */}
@@ -89,12 +85,12 @@ function Profile({ cat, onChange }: { cat: Cat; onChange: () => void }) {
           <Fact label="Home patch" value={cat.home_building ? `Building ${cat.home_building}` : "Not sure"} />
           <Fact
             label="Last seen"
-            value={cat.is_memorial ? "—" : cat.last_seen_at ? timeAgo(cat.last_seen_at) : "Not yet"}
+            value={cat.last_seen_at ? timeAgo(cat.last_seen_at) : "Not yet"}
           />
           <Fact label="Personality" value={cat.personality || "Not sure"} />
         </div>
 
-        {!cat.is_memorial && cat.last_seen_place && (
+        {cat.last_seen_place && (
           <p className="flex items-center gap-2.5 text-[13px] text-moss">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2F6B3F" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
               <path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" />
@@ -105,15 +101,7 @@ function Profile({ cat, onChange }: { cat: Cat; onChange: () => void }) {
           </p>
         )}
 
-        {cat.is_memorial ? (
-          <Link
-            href="/memory"
-            className="flex h-[52px] items-center justify-center gap-2 rounded-full bg-leaf px-5 font-semibold text-jasmine no-underline"
-          >
-            Share a memory of {name}
-          </Link>
-        ) : (
-          <Link
+        <Link
             href={`/add/sighting?cat=${cat.id}`}
             className="flex h-[52px] items-center justify-center gap-2 rounded-full bg-leaf px-5 font-semibold text-jasmine no-underline"
           >
@@ -123,15 +111,12 @@ function Profile({ cat, onChange }: { cat: Cat; onChange: () => void }) {
             </svg>
             I just saw {name}
           </Link>
-        )}
-        {!cat.is_memorial && (
-          <Link
+        <Link
             href={`/add/moment?cat=${cat.id}`}
             className="-mt-1.5 flex h-11 items-center justify-center rounded-full border-[1.5px] border-leaf px-5 text-[15px] font-semibold text-leaf no-underline"
           >
             Share a moment with {name}
           </Link>
-        )}
 
         {/* About the cat */}
         <section className="flex flex-col gap-2 rounded-2xl border border-line bg-white px-4 py-3">
@@ -146,16 +131,30 @@ function Profile({ cat, onChange }: { cat: Cat; onChange: () => void }) {
           </dl>
         </section>
 
-        <section className="flex flex-col gap-1 rounded-2xl border border-dashed border-line px-4 py-4 text-center">
-          <h2 className="font-script text-2xl font-bold text-forest">{cat.is_memorial ? "Memories" : "Story"}</h2>
-          <p className="text-[14px] text-moss">
-            {cat.is_memorial
-              ? "Memories and photos from neighbours will appear here."
-              : "Moments, photos and sightings will appear here."}
-          </p>
-        </section>
+        <CatStory catId={cat.id} name={name} />
       </div>
     </>
+  );
+}
+
+/** Sightings, moments and concerns about this cat, newest first. */
+function CatStory({ catId, name }: { catId: string; name: string }) {
+  const { data } = useFeed();
+  const items = (data?.items ?? []).filter((i) =>
+    i.kind === "moment" ? i.moment.cat_ids.includes(catId) : i.kind !== "memory" && i.cat?.id === catId,
+  );
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="font-script text-2xl font-bold text-forest">{name}&apos;s story</h2>
+      {data && items.length === 0 && (
+        <p className="rounded-2xl border border-dashed border-line px-4 py-4 text-center text-[14px] text-moss">
+          Moments, photos and sightings of {name} will appear here.
+        </p>
+      )}
+      {items.slice(0, 20).map((item) => (
+        <FeedCard key={`${item.kind}-${item.id}`} item={item} />
+      ))}
+    </section>
   );
 }
 

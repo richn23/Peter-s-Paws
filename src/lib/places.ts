@@ -19,14 +19,20 @@ export function metresBetween(a: [number, number], b: [number, number]) {
   return Math.hypot(dLat, dLng);
 }
 
-/** "Near Building 104", or "The Gardens" if no known building is close. */
-export function describePlace(pos: [number, number]) {
+/** The building within 90 m of the spot, if there is one (e.g. "104"). */
+export function nearestBuilding(pos: [number, number]): string | null {
   let best: { id: string; d: number } | null = null;
   for (const b of BUILDINGS) {
     const d = metresBetween(pos, [b.lat, b.lng]);
     if (!best || d < best.d) best = { id: b.id, d };
   }
-  if (best && best.d < 90) return `Near Building ${best.id}`;
+  return best && best.d < 90 ? best.id : null;
+}
+
+/** "Near Building 104", or "The Gardens" if no known building is close. */
+export function describePlace(pos: [number, number]) {
+  const building = nearestBuilding(pos);
+  if (building) return `Near Building ${building}`;
   return metresBetween(pos, GARDENS_CENTRE) < 700 ? "The Gardens" : "Outside The Gardens";
 }
 

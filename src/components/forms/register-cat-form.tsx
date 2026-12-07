@@ -4,17 +4,16 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CatFace } from "@/components/cat-face";
 import { ErrorNote, Field, FormShell, PhotoPicker, SubmitButton } from "@/components/forms/form-parts";
-import { LocationPicker } from "@/components/forms/location-picker";
+import { LiveLocation, useLiveSpot } from "@/components/forms/live-location";
 import { Saved } from "@/components/forms/saved";
-import { useLivingCats, useStartingSpot } from "@/components/forms/use-form-cats";
+import { useLivingCats } from "@/components/forms/use-form-cats";
 import { LoadError } from "@/components/load-state";
-import { COATS, MAX_AKA, displayName, type Cat } from "@/lib/cats";
+import { COATS, MAX_AKA, coatList, coatSwatch, displayName, type Cat } from "@/lib/cats";
 import { uploadPhoto } from "@/lib/photos";
-import { BUILDINGS, buildingPosition, describePlace } from "@/lib/places";
+import { describePlace, metresBetween, nearestBuilding } from "@/lib/places";
 import { registerCat } from "@/lib/posts";
 
 const GOOD_TO_KNOW = ["Friendly", "Shy", "Ear-tipped (neutered)", "Needs medicine"] as const;
-const ELSEWHERE = "elsewhere";
 
 const chip = (on: boolean) =>
   `flex h-10 items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold ${
@@ -29,9 +28,8 @@ export function RegisterCatForm() {
   const [name, setName] = useState("");
   const [aka, setAka] = useState<string[]>([]);
   const [akaDraft, setAkaDraft] = useState("");
-  const [coat, setCoat] = useState<string | null>(null);
-  const [area, setArea] = useState<string | null>(null);
-  const [pos, setPos] = useStartingSpot(false);
+  const [coats, setCoats] = useState<string[]>([]);
+  const [spot, setPos] = useLiveSpot();
   const [good, setGood] = useState<string[]>([]);
   const [marks, setMarks] = useState("");
   const [similar, setSimilar] = useState<Cat[] | null>(null);
@@ -52,8 +50,8 @@ export function RegisterCatForm() {
 
   function check(): string {
     if (photos.length === 0) return "Please add a photo of the cat's face.";
-    if (!coat) return "Please choose the cat's colour.";
-    if (!area) return "Please say where they hang out.";
+    if (coats.length === 0) return "Please choose the cat's colour.";
+    if (spot.status === "asking") return "Still finding where you are. Please wait a moment.";
     return "";
   }
 
@@ -62,19 +60,18 @@ export function RegisterCatForm() {
     setError("");
     try {
       const photoUrl = await uploadPhoto(photos[0]);
-      const spot = area === ELSEWHERE ? pos : (buildingPosition(area!) ?? pos);
       const personality = good.filter((g) => !g.startsWith("Ear-tipped")).join(", ");
       const id = await registerCat({
         name,
         aka: akaDraft.trim() && aka.length < MAX_AKA ? [...aka, akaDraft.trim()] : aka,
-        coat: coat!,
-        homeBuilding: area === ELSEWHERE ? null : area,
+        coat: coats.join(","),
+        homeBuilding: nearestBuilding(spot.pos),
         personality: personality || null,
         neutered: good.some((g) => g.startsWith("Ear-tipped")) ? "ear-tipped" : "unknown",
         marks,
         photoUrl,
-        pos: spot,
-        place: area === ELSEWHERE ? describePlace(pos) : `Near Building ${area}`,
+        pos: spot.pos,
+        place: describePlace(spot.pos),
       });
       setSavedId(id);
     } catch (err) {
@@ -93,7 +90,12 @@ export function RegisterCatForm() {
     }
     // Before saving, check whether this cat might already be in the app.
     if (similar === null) {
-      const matches = cats.filter((c) => c.coat === coat && (area === ELSEWHERE || !c.home_building || c.home_building === area));
+      // Same colour, and usually seen within about 150 m of here
+      const matches = cats.filter(
+        (c) =>
+          coatList(c.coat).some((x) => coats.includes(x)) &&
+          (c.lat == null || c.lng == null || metresBetween([c.lat, c.lng], spot.pos) < 150),
+      );
       if (matches.length > 0) {
         setError("");
         setSimilar(matches.slice(0, 4));
@@ -219,29 +221,28 @@ export function RegisterCatForm() {
         )}
       </Field>
 
-      <Field label="Colour">
+      <Field label="Colour" hint="Pick every colour you can see.">
         <div className="flex flex-wrap gap-2">
-          {COATS.map((c) => (
-            <button key={c.value} type="button" aria-pressed={coat === c.value} onClick={() => setCoat(c.value)} className={chip(coat === c.value)}>
-              <span className="size-4 rounded-full border border-black/15" style={{ background: c.colour }} />
-              {c.label}
-            </button>
-          ))}
+          {COATS.map((c) => {
+            const on = coats.includes(c.value);
+            return (
+              <button
+                key={c.value}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setCoats((list) => (list.includes(c.value) ? list.filter((x) => x !== c.value) : [...list, c.value]))}
+                className={chip(on)}
+              >
+                <span className="size-5 rounded-full border border-black/20" style={{ background: coatSwatch(c.value) }} />
+                {c.label}
+              </button>
+            );
+          })}
         </div>
       </Field>
 
       <Field label="Where do they hang out?">
-        <div className="flex flex-wrap gap-2">
-          {BUILDINGS.map((b) => (
-            <button key={b.id} type="button" aria-pressed={area === b.id} onClick={() => setArea(b.id)} className={chip(area === b.id)}>
-              {b.id}
-            </button>
-          ))}
-          <button type="button" aria-pressed={area === ELSEWHERE} onClick={() => setArea(ELSEWHERE)} className={chip(area === ELSEWHERE)}>
-            Somewhere else
-          </button>
-        </div>
-        {area === ELSEWHERE && <LocationPicker pos={pos} onChange={setPos} />}
+        <LiveLocation spot={spot} onMove={setPos} />
       </Field>
 
       <Field label="Good to know (optional)">

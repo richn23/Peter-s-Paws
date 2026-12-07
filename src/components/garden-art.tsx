@@ -1,10 +1,10 @@
 // Small decorative drawings for the Gardens theme: a jasmine flower,
 // a leafy vine and the Peter Paws paw logo.
 
-export function Jasmine({ size = 20, className }: { size?: number; className?: string }) {
+export function Jasmine({ size = 20, className, outline }: { size?: number; className?: string; outline?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className={className}>
-      <g fill="#FFFDF6">
+      <g fill="#FFFDF6" stroke={outline} strokeWidth={outline ? 0.5 : undefined}>
         <circle cx="12" cy="6.3" r="3.3" />
         <circle cx="17.4" cy="10.2" r="3.3" />
         <circle cx="15.3" cy="16.6" r="3.3" />

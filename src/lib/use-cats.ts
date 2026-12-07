@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { fetchCat, fetchCats } from "@/lib/cats";
+import { fetchFeed } from "@/lib/feed";
 import { fetchOpenConcerns } from "@/lib/posts";
 import { isSupabaseConfigured } from "@/lib/supabase";
 
@@ -44,4 +45,9 @@ export function useCat(id: string) {
 /** Hurt, missing and help requests that are still open. */
 export function useOpenConcerns() {
   return useLoad(fetchOpenConcerns);
+}
+
+/** Sightings, moments, concerns and memories, newest first. */
+export function useFeed() {
+  return useLoad(fetchFeed);
 }
