@@ -60,8 +60,11 @@ const tabs = [
 
 // The bottom tabs: Map, Feed, +, Cats, Memory.
 export function TabBar() {
-  const pathname = usePathname();
+  return <TabBarView pathname={usePathname()} />;
+}
 
+/** The tabs themselves. Shown with no tab highlighted while a page is still loading. */
+export function TabBarView({ pathname }: { pathname: string }) {
   return (
     <nav
       aria-label="Main"

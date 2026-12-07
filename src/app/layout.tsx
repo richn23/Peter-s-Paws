@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Dancing_Script, Lora } from "next/font/google";
 import { NameGate } from "@/components/name-gate";
-import { TabBar } from "@/components/tab-bar";
+import { Suspense } from "react";
+import { TabBar, TabBarView } from "@/components/tab-bar";
 import "./globals.css";
 
 const lora = Lora({
@@ -36,7 +37,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <div className="mx-auto flex min-h-dvh max-w-md flex-col pb-[calc(84px+env(safe-area-inset-bottom))]">
             {children}
           </div>
-          <TabBar />
+          <Suspense fallback={<TabBarView pathname="" />}>
+            <TabBar />
+          </Suspense>
         </NameGate>
       </body>
     </html>

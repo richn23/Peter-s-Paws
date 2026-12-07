@@ -11,7 +11,7 @@ const softBackground: Record<string, string> = {
 };
 
 type Props = {
-  cat: Pick<Cat, "coat" | "photo_url" | "status">;
+  cat: Pick<Cat, "coat" | "pattern" | "photo_url" | "status">;
   size: number;
   /** Show a red or amber ring for an injured or missing cat. */
   ring?: boolean;
@@ -44,7 +44,7 @@ export function CatFace({ cat, size, ring = false, className = "" }: Props) {
         <span
           className="flex"
           aria-hidden="true"
-          dangerouslySetInnerHTML={{ __html: catFaceSvg(coatInfo(cat.coat).value, Math.round(size * 0.71)) }}
+          dangerouslySetInnerHTML={{ __html: catFaceSvg(coatInfo(cat.coat).value, Math.round(size * 0.71), cat.pattern) }}
         />
       )}
     </span>

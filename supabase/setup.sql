@@ -72,9 +72,11 @@ drop policy if exists "Anyone can add a name" on public.cat_names;
 create policy "Anyone can add a name" on public.cat_names for insert with check (true);
 
 -- ---------- Peter, the first profile ----------
-insert into public.cats (id, name, coat, pattern, home_building, is_memorial, died_on, memorial_note)
+insert into public.cats (id, name, coat, pattern, marks, home_building, is_memorial, died_on, memorial_note)
 values (
-  '00000000-0000-0000-0000-000000000001', 'Peter', 'white', 'spotted', null, true, '2026-12-06',
+  '00000000-0000-0000-0000-000000000001', 'Peter', 'white', 'with brown tabby patches',
+  'Brown tabby patches over both ears like a little cap, a small patch on his back, and a short brown tail',
+  null, true, '2026-12-06',
   'Peter, known as Spotty, was a neighbourhood cat of The Gardens. Peter Paws is named in his memory.'
 )
 on conflict (id) do nothing;
