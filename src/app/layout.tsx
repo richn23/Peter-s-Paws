@@ -1,21 +1,44 @@
 import type { Metadata, Viewport } from "next";
+import { Dancing_Script, Lora } from "next/font/google";
+import { NameGate } from "@/components/name-gate";
+import { TabBar } from "@/components/tab-bar";
 import "./globals.css";
+
+const lora = Lora({
+  variable: "--font-lora",
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+});
+
+const dancing = Dancing_Script({
+  variable: "--font-dancing",
+  subsets: ["latin"],
+  weight: ["600", "700"],
+});
 
 export const metadata: Metadata = {
   title: "Peter Paws",
-  description: "The neighbourhood cats of The Gardens, Jebel Ali",
+  description: "Looking out for the cats of The Gardens, together.",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  themeColor: "#1f4d33",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className="h-full antialiased">
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html lang="en" className={`${lora.variable} ${dancing.variable} antialiased`}>
+      <body className="min-h-dvh bg-cream text-ink">
+        <NameGate>
+          <div className="mx-auto flex min-h-dvh max-w-md flex-col pb-[calc(84px+env(safe-area-inset-bottom))]">
+            {children}
+          </div>
+          <TabBar />
+        </NameGate>
+      </body>
     </html>
   );
 }

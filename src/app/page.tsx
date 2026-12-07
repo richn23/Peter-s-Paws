@@ -1,13 +1,13 @@
-export default function Home() {
+import { AppHeader } from "@/components/app-header";
+import { ComingSoon } from "@/components/coming-soon";
+
+export default function MapPage() {
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
-      <h1 className="text-4xl font-semibold">Peter Paws</h1>
-      <p className="max-w-sm text-muted-foreground">
-        The neighbourhood cats of The Gardens, Jebel Ali.
-      </p>
-      <p className="max-w-sm text-sm text-muted-foreground">
-        In memory of Peter (Spotty).
-      </p>
-    </main>
+    <>
+      <AppHeader title="Peter Paws" subtitle="The Gardens" logo />
+      <ComingSoon title="The map is coming">
+        Soon you will see The Gardens here, with a little face for every cat at the spot they were last seen.
+      </ComingSoon>
+    </>
   );
 }
