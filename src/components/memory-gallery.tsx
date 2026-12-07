@@ -52,10 +52,10 @@ export function MemoryGallery() {
             </div>
             <div className="flex flex-col gap-1.5 p-4">
               <h2 className="font-script text-[34px] font-bold leading-none text-forest">
-                {first.id === SPOTTY_ID ? "Peter" : displayName(first)}
+                {displayName(first)}
               </h2>
               <span className="text-[13px] italic text-moss">
-                {first.id === SPOTTY_ID ? "known as Spotty · " : ""}
+                {first.id === SPOTTY_ID ? "aka Peter · " : ""}
                 {first.died_on ? `died ${formatDate(first.died_on)}` : ""}
               </span>
               {first.id === SPOTTY_ID && (

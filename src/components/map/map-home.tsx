@@ -153,7 +153,7 @@ export function MapHome() {
         <span className="flex size-[30px] items-center justify-center rounded-full bg-leaf">
           <Jasmine size={20} />
         </span>
-        Remembering Peter (Spotty)
+        Remembering Spotty
       </Link>
 
       <button
