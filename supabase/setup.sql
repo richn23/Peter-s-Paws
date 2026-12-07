@@ -84,24 +84,3 @@ on conflict (id) do nothing;
 insert into public.cat_names (cat_id, name, added_by)
 values ('00000000-0000-0000-0000-000000000001', 'Spotty', 'Richard')
 on conflict (cat_id, name) do nothing;
-
--- ---------- Sample cats (pretend, for testing; delete before going live) ----------
-insert into public.cats (id, name, coat, personality, home_building, lat, lng, last_seen_at, last_seen_place, status, concern)
-values
-  ('00000000-0000-0000-0000-000000000101', 'Ginger', 'ginger', 'Friendly', '104', 25.0427, 55.1298, '2026-12-07T10:00:00+04:00', 'by the jasmine near Building 104', 'ok', null),
-  ('00000000-0000-0000-0000-000000000102', 'Shadow', 'black', 'Shy', '110', 25.0443, 55.1303, '2026-12-07T11:40:00+04:00', 'by Building 110', 'ok', null),
-  ('00000000-0000-0000-0000-000000000103', 'Snowy', 'white', 'Talkative', '106', 25.0411, 55.1305, '2026-12-06T16:00:00+04:00', 'the door of Building 106', 'ok', null),
-  ('00000000-0000-0000-0000-000000000104', 'Mocha', 'tabby', 'Curious', '105', 25.0416, 55.1296, '2026-12-07T07:00:00+04:00', 'the courtyard by Building 105', 'ok', null),
-  ('00000000-0000-0000-0000-000000000105', 'Luna', 'grey', 'Gentle', '108', 25.0433, 55.1308, '2026-12-07T11:25:00+04:00', 'near Building 108', 'injured', 'Luna is limping. Can you help?'),
-  ('00000000-0000-0000-0000-000000000106', 'Biscuit', 'cream', 'Playful', '107', 25.0423, 55.1314, '2026-12-05T18:00:00+04:00', 'behind Building 107', 'missing', 'Missing since Sunday.')
-on conflict (id) do nothing;
-
-insert into public.cat_names (cat_id, name, added_by)
-values
-  ('00000000-0000-0000-0000-000000000101', 'Marmalade', 'Aisha'),
-  ('00000000-0000-0000-0000-000000000101', 'Sunny', 'Omar'),
-  ('00000000-0000-0000-0000-000000000102', 'Midnight', 'Priya'),
-  ('00000000-0000-0000-0000-000000000103', 'Princess', 'Aisha'),
-  ('00000000-0000-0000-0000-000000000105', 'Grey Lady', 'Omar'),
-  ('00000000-0000-0000-0000-000000000106', 'Cookie', 'Priya')
-on conflict (cat_id, name) do nothing;

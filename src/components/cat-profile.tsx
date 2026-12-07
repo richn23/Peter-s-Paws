@@ -7,7 +7,9 @@ import { CatFace } from "@/components/cat-face";
 import { JasmineVine } from "@/components/garden-art";
 import { LoadError, Loading } from "@/components/load-state";
 import { addAkaName, coatInfo, displayName, formatDate, MAX_AKA, timeAgo, type Cat } from "@/lib/cats";
-import { useCat } from "@/lib/use-cats";
+import { uploadPhoto } from "@/lib/photos";
+import { setCatPhoto } from "@/lib/posts";
+import { useCat, useOpenConcerns } from "@/lib/use-cats";
 import { getUserName } from "@/lib/user-name";
 
 export function CatProfile({ params }: { params: Promise<{ id: string }> }) {
@@ -24,6 +26,9 @@ export function CatProfile({ params }: { params: Promise<{ id: string }> }) {
 function Profile({ cat, onChange }: { cat: Cat; onChange: () => void }) {
   const router = useRouter();
   const name = displayName(cat);
+  const { data: concerns } = useOpenConcerns();
+  const concernId = concerns?.find((c) => c.cat_id === cat.id && c.kind !== "help")?.id;
+  const concernHref = concernId ? `/concerns/${concernId}` : null;
 
   return (
     <>
@@ -49,6 +54,7 @@ function Profile({ cat, onChange }: { cat: Cat; onChange: () => void }) {
           <CatFace cat={cat} size={132} className="border-4 border-jasmine" />
           <span className="mt-1.5 text-sm italic text-mint">{cat.is_memorial ? "In loving memory of" : "Known as"}</span>
           <h1 className="font-script text-5xl font-bold leading-none text-jasmine">{name}</h1>
+          {!cat.photo_url && <AddPhoto cat={cat} onChange={onChange} />}
           {cat.is_memorial && cat.died_on && (
             <span className="text-[13px] italic text-mint">Died {formatDate(cat.died_on)}</span>
           )}
@@ -58,16 +64,18 @@ function Profile({ cat, onChange }: { cat: Cat; onChange: () => void }) {
       <div className="flex flex-col gap-3.5 px-4 pb-8 pt-3">
         {/* Open concern or missing notice */}
         {cat.status === "injured" && cat.concern && (
-          <div role="alert" className="rounded-2xl bg-alert px-4 py-3 text-white">
+          <Notice href={concernHref} className="rounded-2xl bg-alert px-4 py-3 text-white no-underline">
             <b className="font-script text-xl">Injured</b>
             <p className="text-[14px]">{cat.concern}</p>
-          </div>
+            {concernHref && <p className="mt-1 text-[13px] font-semibold underline">See updates, or say you&apos;re checking</p>}
+          </Notice>
         )}
         {cat.status === "missing" && (
-          <div role="alert" className="rounded-2xl border border-[#EBC977] bg-[#FCEFD0] px-4 py-3 text-[#6B4600]">
+          <Notice href={concernHref} className="rounded-2xl border border-[#EBC977] bg-[#FCEFD0] px-4 py-3 text-[#6B4600] no-underline">
             <b className="font-script text-xl text-[#7A4A00]">Have you seen {name}?</b>
             {cat.concern && <p className="text-[14px]">{cat.concern}</p>}
-          </div>
+            {concernHref && <p className="mt-1 text-[13px] font-semibold underline">See updates, or mark them found</p>}
+          </Notice>
         )}
 
         {cat.is_memorial && cat.memorial_note && (
@@ -106,7 +114,7 @@ function Profile({ cat, onChange }: { cat: Cat; onChange: () => void }) {
           </Link>
         ) : (
           <Link
-            href="/add"
+            href={`/add/sighting?cat=${cat.id}`}
             className="flex h-[52px] items-center justify-center gap-2 rounded-full bg-leaf px-5 font-semibold text-jasmine no-underline"
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -114,6 +122,14 @@ function Profile({ cat, onChange }: { cat: Cat; onChange: () => void }) {
               <circle cx="12" cy="12" r="3" />
             </svg>
             I just saw {name}
+          </Link>
+        )}
+        {!cat.is_memorial && (
+          <Link
+            href={`/add/moment?cat=${cat.id}`}
+            className="-mt-1.5 flex h-11 items-center justify-center rounded-full border-[1.5px] border-leaf px-5 text-[15px] font-semibold text-leaf no-underline"
+          >
+            Share a moment with {name}
           </Link>
         )}
 
@@ -140,6 +156,55 @@ function Profile({ cat, onChange }: { cat: Cat; onChange: () => void }) {
         </section>
       </div>
     </>
+  );
+}
+
+/** The injured or missing notice opens the concern page when there is one. */
+function Notice({ href, className, children }: { href: string | null; className: string; children: React.ReactNode }) {
+  return href ? (
+    <Link href={href} role="alert" className={`block ${className}`}>
+      {children}
+    </Link>
+  ) : (
+    <div role="alert" className={className}>
+      {children}
+    </div>
+  );
+}
+
+/** Lets anyone add the first photo of a cat who doesn't have one yet. */
+function AddPhoto({ cat, onChange }: { cat: Cat; onChange: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function pick(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setBusy(true);
+    setError("");
+    try {
+      await setCatPhoto(cat.id, await uploadPhoto(file));
+      onChange();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col items-center gap-1">
+      <label className="flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-jasmine/15 px-3.5 text-[13px] font-semibold text-jasmine">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+          <circle cx="12" cy="13" r="3.5" />
+        </svg>
+        {busy ? "Uploading…" : "Add a photo"}
+        <input type="file" accept="image/*" className="sr-only" onChange={pick} disabled={busy} />
+      </label>
+      {error && <span className="text-[12px] text-[#FFD9D4]">{error}</span>}
+    </div>
   );
 }
 

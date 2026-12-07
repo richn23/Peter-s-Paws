@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { fetchCat, fetchCats } from "@/lib/cats";
+import { fetchOpenConcerns } from "@/lib/posts";
 import { isSupabaseConfigured } from "@/lib/supabase";
 
 type State<T> = { data: T | null; error: string | null; loading: boolean };
 
-function useLoad<T>(load: () => Promise<T>) {
+export function useLoad<T>(load: () => Promise<T>) {
   const [state, setState] = useState<State<T>>({ data: null, error: null, loading: true });
   const [n, setN] = useState(0);
 
@@ -38,4 +39,9 @@ export function useCats() {
 export function useCat(id: string) {
   const load = useCallback(() => fetchCat(id), [id]);
   return useLoad(load);
+}
+
+/** Hurt, missing and help requests that are still open. */
+export function useOpenConcerns() {
+  return useLoad(fetchOpenConcerns);
 }

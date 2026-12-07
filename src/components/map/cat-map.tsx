@@ -8,11 +8,10 @@ import { CircleMarker, MapContainer, Marker, Popup, TileLayer, useMap } from "re
 import { catPinFace } from "@/components/map/cat-face";
 import { displayName, timeAgo, type Cat } from "@/lib/cats";
 
-/** Buildings 104 to 110, The Gardens, Jebel Ali (from OpenStreetMap). */
-export const GARDENS_CENTRE: [number, number] = [25.0431, 55.1305];
+import { GARDENS_CENTRE } from "@/lib/places";
 
-/** A cat that has a place on the map. */
-export type PinnedCat = Cat & { lat: number; lng: number };
+/** A cat that has a place on the map, plus its open concern if there is one. */
+export type PinnedCat = Cat & { lat: number; lng: number; concernId?: string; unknown?: boolean };
 
 type Props = {
   cats: PinnedCat[];
@@ -117,12 +116,24 @@ export default function CatMap({ cats, focus, me }: Props) {
                   {cat.last_seen_place ? `, ${cat.last_seen_place}` : ""}
                 </span>
               )}
-              <Link
-                href={`/cats/${cat.id}`}
-                className="mt-1.5 flex h-10 items-center justify-center rounded-full bg-leaf px-4 text-[14px] font-semibold !text-jasmine no-underline"
-              >
-                Open {displayName(cat)}&apos;s profile
-              </Link>
+              {cat.concernId && (
+                <Link
+                  href={`/concerns/${cat.concernId}`}
+                  className={`mt-1.5 flex h-10 items-center justify-center rounded-full px-4 text-[14px] font-semibold !text-white no-underline ${
+                    cat.status === "missing" ? "bg-[#8A5A00]" : "bg-alert"
+                  }`}
+                >
+                  {cat.status === "missing" ? "Seen them? Help here" : "Can you help?"}
+                </Link>
+              )}
+              {!cat.unknown && (
+                <Link
+                  href={`/cats/${cat.id}`}
+                  className="mt-1.5 flex h-10 items-center justify-center rounded-full bg-leaf px-4 text-[14px] font-semibold !text-jasmine no-underline"
+                >
+                  Open {displayName(cat)}&apos;s profile
+                </Link>
+              )}
             </div>
           </Popup>
         </Marker>

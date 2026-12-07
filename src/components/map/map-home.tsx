@@ -7,7 +7,31 @@ import { AppHeader } from "@/components/app-header";
 import { Jasmine } from "@/components/garden-art";
 import type { PinnedCat } from "@/components/map/cat-map";
 import { getCurrentPosition } from "@/lib/location";
-import { useCats } from "@/lib/use-cats";
+import type { Concern } from "@/lib/posts";
+import { useCats, useOpenConcerns } from "@/lib/use-cats";
+
+/** The red banner opens the concern if there is one, otherwise it shows the cat on the map. */
+function BannerLink({
+  href,
+  onClick,
+  className,
+  children,
+}: {
+  href: string | null;
+  onClick: () => void;
+  className: string;
+  children: React.ReactNode;
+}) {
+  return href ? (
+    <Link href={href} className={className}>
+      {children}
+    </Link>
+  ) : (
+    <button type="button" onClick={onClick} className={className}>
+      {children}
+    </button>
+  );
+}
 
 // The map only works in the browser, so it loads after the page.
 const CatMap = dynamic(() => import("@/components/map/cat-map"), {
@@ -15,14 +39,49 @@ const CatMap = dynamic(() => import("@/components/map/cat-map"), {
   loading: () => <div className="h-full w-full bg-sage" />,
 });
 
+/** A pin for a hurt cat that nobody has named yet. */
+function unknownCatPin(c: Concern): PinnedCat {
+  return {
+    id: `concern-${c.id}`,
+    name: "Unknown cat",
+    coat: "unknown",
+    pattern: null,
+    personality: null,
+    marks: null,
+    neutered: "unknown",
+    home_building: null,
+    photo_url: c.photo_url,
+    lat: c.lat!,
+    lng: c.lng!,
+    last_seen_at: c.created_at,
+    last_seen_place: c.place,
+    status: "injured",
+    concern: c.what ?? "Hurt",
+    is_memorial: false,
+    died_on: null,
+    memorial_note: null,
+    created_at: c.created_at,
+    aka: [],
+    concernId: c.id,
+    unknown: true,
+  };
+}
+
 export function MapHome() {
   const { data, error } = useCats();
-  // Memorial cats have no pin; a cat needs a sighting before it appears on the map.
-  const cats = useMemo(
-    () =>
-      (data ?? []).filter((c): c is PinnedCat => !c.is_memorial && c.lat != null && c.lng != null),
-    [data],
-  );
+  // If concerns can't load, the map still works without them.
+  const { data: concerns } = useOpenConcerns();
+
+  const cats = useMemo(() => {
+    const open = (concerns ?? []).filter((c) => c.kind !== "help");
+    // Memorial cats have no pin; a cat needs a sighting before it appears on the map.
+    const known = (data ?? [])
+      .filter((c): c is PinnedCat => !c.is_memorial && c.lat != null && c.lng != null)
+      .map((c) => ({ ...c, concernId: open.find((x) => x.cat_id === c.id)?.id }));
+    const unknown = open.filter((c) => !c.cat_id && c.lat != null && c.lng != null).map(unknownCatPin);
+    return [...known, ...unknown];
+  }, [data, concerns]);
+
   const injured = cats.find((c) => c.status === "injured");
 
   const [focus, setFocus] = useState<{ id: string; n: number } | null>(null);
@@ -48,7 +107,7 @@ export function MapHome() {
       <div className="absolute inset-x-0 top-0 z-[1000]">
         <AppHeader
           title="Peter Paws"
-          subtitle={data ? `The Gardens · ${cats.length} cats nearby` : "The Gardens"}
+          subtitle={data ? `The Gardens · ${cats.length} ${cats.length === 1 ? "cat" : "cats"} nearby` : "The Gardens"}
           logo
         >
           <Link
@@ -64,10 +123,10 @@ export function MapHome() {
         </AppHeader>
 
         {injured && (
-          <button
-            type="button"
+          <BannerLink
+            href={injured.concernId ? `/concerns/${injured.concernId}` : null}
             onClick={() => setFocus({ id: injured.id, n: Date.now() })}
-            className="mx-3 mt-2.5 flex w-[calc(100%-24px)] items-center gap-2.5 rounded-2xl bg-alert px-3.5 py-2.5 text-left text-white shadow-[0_3px_10px_rgba(197,34,31,.35)]"
+            className="mx-3 mt-2.5 flex w-[calc(100%-24px)] items-center gap-2.5 rounded-2xl bg-alert px-3.5 py-2.5 text-left text-white no-underline shadow-[0_3px_10px_rgba(197,34,31,.35)]"
           >
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
               <path d="M12 3 2 20h20z" />
@@ -75,7 +134,7 @@ export function MapHome() {
             </svg>
             <span className="flex-1 text-[14px] leading-snug">
               <b className="font-script text-[20px] font-bold leading-tight">
-                Injured cat {injured.last_seen_place ?? "nearby"}
+                Injured cat {injured.last_seen_place ? injured.last_seen_place.replace(/^Near /, "near ") : "nearby"}
               </b>
               <br />
               {injured.concern}
@@ -83,7 +142,7 @@ export function MapHome() {
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true" className="shrink-0">
               <path d="m9 6 6 6-6 6" />
             </svg>
-          </button>
+          </BannerLink>
         )}
       </div>
 
