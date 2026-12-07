@@ -2,38 +2,49 @@
 
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
+import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { CircleMarker, MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
-import { catFaceSvg } from "@/components/map/cat-face";
-import { GARDENS_CENTRE, timeAgo, type MapCat } from "@/lib/sample-cats";
+import { catPinFace } from "@/components/map/cat-face";
+import { displayName, timeAgo, type Cat } from "@/lib/cats";
+
+/** Buildings 104 to 110, The Gardens, Jebel Ali (from OpenStreetMap). */
+export const GARDENS_CENTRE: [number, number] = [25.0431, 55.1305];
+
+/** A cat that has a place on the map. */
+export type PinnedCat = Cat & { lat: number; lng: number };
 
 type Props = {
-  cats: MapCat[];
+  cats: PinnedCat[];
   /** When set, the map moves to this cat and opens its card. */
   focus: { id: string; n: number } | null;
   /** The person's own position, once they tap "Show my location". */
   me: { pos: [number, number]; n: number } | null;
 };
 
-function pinIcon(cat: MapCat) {
-  const face = catFaceSvg(cat.coat, cat.eyes, cat.status === "ok" ? 26 : 28);
+function escapeHtml(text: string) {
+  return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
+function pinIcon(cat: PinnedCat) {
+  const name = escapeHtml(displayName(cat));
 
   if (cat.status === "injured") {
     return L.divIcon({
       className: "cat-pin",
-      iconSize: [96, 86],
-      iconAnchor: [48, 56],
+      iconSize: [110, 86],
+      iconAnchor: [55, 56],
       popupAnchor: [0, -54],
-      html: `<div class="pin pin-injured"><span class="pulse"></span><span class="face">${face}</span><span class="tip"></span><span class="tag">${cat.name} · hurt</span></div>`,
+      html: `<div class="pin pin-injured"><span class="pulse"></span><span class="face">${catPinFace(cat, 28)}</span><span class="tip"></span><span class="tag">${name} · hurt</span></div>`,
     });
   }
   if (cat.status === "missing") {
     return L.divIcon({
       className: "cat-pin",
-      iconSize: [110, 80],
-      iconAnchor: [55, 50],
+      iconSize: [120, 80],
+      iconAnchor: [60, 50],
       popupAnchor: [0, -48],
-      html: `<div class="pin pin-missing"><span class="face">${face}</span><span class="tip"></span><span class="tag">Seen ${cat.name}?</span></div>`,
+      html: `<div class="pin pin-missing"><span class="face">${catPinFace(cat, 28)}</span><span class="tip"></span><span class="tag">Seen ${name}?</span></div>`,
     });
   }
   return L.divIcon({
@@ -41,7 +52,7 @@ function pinIcon(cat: MapCat) {
     iconSize: [44, 52],
     iconAnchor: [22, 52],
     popupAnchor: [0, -50],
-    html: `<div class="pin pin-ok"><span class="face">${face}</span><span class="tip"></span></div>`,
+    html: `<div class="pin pin-ok"><span class="face">${catPinFace(cat, 26)}</span><span class="tip"></span></div>`,
   });
 }
 
@@ -93,21 +104,25 @@ export default function CatMap({ cats, focus, me }: Props) {
           {/* The padding keeps the card clear of the header, banner and bottom buttons */}
           <Popup closeButton={false} autoPanPaddingTopLeft={[16, 240]} autoPanPaddingBottomRight={[16, 90]}>
             <div className="flex flex-col gap-1">
-              <span className="font-script text-[22px] font-bold leading-none text-forest">{cat.name}</span>
-              {cat.aka.length > 0 && (
-                <span className="text-[12px] italic text-moss">AKA {cat.aka.join(", ")}</span>
-              )}
-              {cat.concern && (
-                <span
-                  className={`text-[13px] font-semibold ${cat.status === "injured" ? "text-alert" : "text-[#7A4A00]"}`}
-                >
+              <span className="font-script text-[22px] font-bold leading-none text-forest">{displayName(cat)}</span>
+              {cat.aka.length > 0 && <span className="text-[12px] italic text-moss">AKA {cat.aka.join(", ")}</span>}
+              {cat.concern && cat.status !== "ok" && (
+                <span className={`text-[13px] font-semibold ${cat.status === "injured" ? "text-alert" : "text-[#7A4A00]"}`}>
                   {cat.concern}
                 </span>
               )}
-              <span className="text-[13px] text-ink">
-                Last seen {timeAgo(cat.lastSeenAt)}, {cat.lastSeenPlace}
-              </span>
-              <span className="mt-1 text-[12px] text-moss">Profiles open here in the next step.</span>
+              {cat.last_seen_at && (
+                <span className="text-[13px] text-ink">
+                  Last seen {timeAgo(cat.last_seen_at)}
+                  {cat.last_seen_place ? `, ${cat.last_seen_place}` : ""}
+                </span>
+              )}
+              <Link
+                href={`/cats/${cat.id}`}
+                className="mt-1.5 flex h-10 items-center justify-center rounded-full bg-leaf px-4 text-[14px] font-semibold !text-jasmine no-underline"
+              >
+                Open {displayName(cat)}&apos;s profile
+              </Link>
             </div>
           </Popup>
         </Marker>

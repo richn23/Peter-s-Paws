@@ -5,8 +5,9 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { AppHeader } from "@/components/app-header";
 import { Jasmine } from "@/components/garden-art";
+import type { PinnedCat } from "@/components/map/cat-map";
 import { getCurrentPosition } from "@/lib/location";
-import { getSampleCats } from "@/lib/sample-cats";
+import { useCats } from "@/lib/use-cats";
 
 // The map only works in the browser, so it loads after the page.
 const CatMap = dynamic(() => import("@/components/map/cat-map"), {
@@ -15,7 +16,13 @@ const CatMap = dynamic(() => import("@/components/map/cat-map"), {
 });
 
 export function MapHome() {
-  const cats = useMemo(() => getSampleCats(), []);
+  const { data, error } = useCats();
+  // Memorial cats have no pin; a cat needs a sighting before it appears on the map.
+  const cats = useMemo(
+    () =>
+      (data ?? []).filter((c): c is PinnedCat => !c.is_memorial && c.lat != null && c.lng != null),
+    [data],
+  );
   const injured = cats.find((c) => c.status === "injured");
 
   const [focus, setFocus] = useState<{ id: string; n: number } | null>(null);
@@ -39,7 +46,11 @@ export function MapHome() {
       </div>
 
       <div className="absolute inset-x-0 top-0 z-[1000]">
-        <AppHeader title="Peter Paws" subtitle={`The Gardens · ${cats.length} cats nearby`} logo>
+        <AppHeader
+          title="Peter Paws"
+          subtitle={data ? `The Gardens · ${cats.length} cats nearby` : "The Gardens"}
+          logo
+        >
           <Link
             href="/cats"
             className="flex h-[46px] items-center gap-2.5 rounded-full bg-jasmine px-4 text-[14px] text-[#4A6150] no-underline"
@@ -64,7 +75,7 @@ export function MapHome() {
             </svg>
             <span className="flex-1 text-[14px] leading-snug">
               <b className="font-script text-[20px] font-bold leading-tight">
-                Injured cat {injured.lastSeenPlace}
+                Injured cat {injured.last_seen_place ?? "nearby"}
               </b>
               <br />
               {injured.concern}
@@ -97,6 +108,15 @@ export function MapHome() {
           <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
         </svg>
       </button>
+
+      {error && (
+        <p
+          role="alert"
+          className="absolute inset-x-4 bottom-20 z-[1000] rounded-xl bg-jasmine px-3 py-2 text-center text-[13px] text-ink shadow"
+        >
+          Couldn&apos;t load the cats: {error}
+        </p>
+      )}
 
       {locError && (
         <p

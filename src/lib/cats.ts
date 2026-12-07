@@ -1,0 +1,127 @@
+import { getSupabase } from "@/lib/supabase";
+
+export type CatStatus = "ok" | "injured" | "missing";
+
+export type Cat = {
+  id: string;
+  name: string | null;
+  coat: string;
+  pattern: string | null;
+  personality: string | null;
+  marks: string | null;
+  neutered: string;
+  home_building: string | null;
+  photo_url: string | null;
+  lat: number | null;
+  lng: number | null;
+  last_seen_at: string | null;
+  last_seen_place: string | null;
+  status: CatStatus;
+  concern: string | null;
+  is_memorial: boolean;
+  died_on: string | null;
+  memorial_note: string | null;
+  created_at: string;
+  /** AKA names, oldest first */
+  aka: string[];
+};
+
+type CatRow = Omit<Cat, "aka"> & { cat_names: { name: string; created_at: string }[] };
+
+const SELECT = "*, cat_names(name, created_at)";
+
+function toCat(row: CatRow): Cat {
+  const { cat_names, ...rest } = row;
+  const aka = [...(cat_names ?? [])]
+    .sort((a, b) => a.created_at.localeCompare(b.created_at))
+    .map((n) => n.name);
+  return { ...rest, aka };
+}
+
+export async function fetchCats(): Promise<Cat[]> {
+  const { data, error } = await getSupabase().from("cats").select(SELECT).order("name");
+  if (error) throw new Error(error.message);
+  return (data as CatRow[]).map(toCat);
+}
+
+export async function fetchCat(id: string): Promise<Cat | null> {
+  const { data, error } = await getSupabase().from("cats").select(SELECT).eq("id", id).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? toCat(data as CatRow) : null;
+}
+
+export const MAX_AKA = 5;
+
+export async function addAkaName(catId: string, name: string, addedBy: string) {
+  const { error } = await getSupabase()
+    .from("cat_names")
+    .insert({ cat_id: catId, name: name.trim(), added_by: addedBy });
+  if (error) {
+    if (error.code === "23505") throw new Error("That name is already on the list.");
+    throw new Error(error.message.includes("5 other names") ? "This cat already has 5 other names." : "Sorry, that didn't save. Please try again.");
+  }
+}
+
+/** "Ginger", or "Unnamed cat" if nobody knows the name yet. */
+export function displayName(cat: Pick<Cat, "name">) {
+  return cat.name?.trim() || "Unnamed cat";
+}
+
+// ---------- Coat colours ----------
+
+export const COATS: { value: string; label: string; colour: string; eyes?: string }[] = [
+  { value: "ginger", label: "Ginger", colour: "#E8913A" },
+  { value: "black", label: "Black", colour: "#3C4043", eyes: "#F2C94C" },
+  { value: "white", label: "White", colour: "#FFFFFF" },
+  { value: "grey", label: "Grey", colour: "#9AA0A6" },
+  { value: "tabby", label: "Tabby", colour: "#8D6E4C" },
+  { value: "cream", label: "Cream", colour: "#E6C79C" },
+  { value: "brown", label: "Brown", colour: "#6D4C33" },
+  { value: "tortoiseshell", label: "Tortoiseshell", colour: "#5B3A29" },
+  { value: "calico", label: "Calico", colour: "#D9A066" },
+  { value: "other", label: "Other", colour: "#B0A898" },
+  { value: "unknown", label: "Not sure", colour: "#B0A898" },
+];
+
+export function coatInfo(coat: string) {
+  return COATS.find((c) => c.value === coat) ?? COATS[COATS.length - 1];
+}
+
+// ---------- Search ----------
+
+/** Does the cat match the search words? Looks at names, AKA names, colour and building. */
+export function matchesSearch(cat: Cat, query: string) {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return true;
+  const haystack = [
+    cat.name,
+    ...cat.aka,
+    coatInfo(cat.coat).label,
+    cat.pattern,
+    cat.home_building && `building ${cat.home_building} bldg ${cat.home_building}`,
+    cat.last_seen_place,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+  return words.every((w) => haystack.includes(w));
+}
+
+// ---------- Dates ----------
+
+/** "20 min ago", "5 h ago", "yesterday", "3 days ago" */
+export function timeAgo(iso: string) {
+  const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60_000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins} min ago`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours} h ago`;
+  const days = Math.round(hours / 24);
+  if (days === 1) return "yesterday";
+  if (days < 14) return `${days} days ago`;
+  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+export function formatDate(isoDate: string) {
+  return new Date(isoDate).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+}
