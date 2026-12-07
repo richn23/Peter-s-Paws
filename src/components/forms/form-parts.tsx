@@ -13,7 +13,9 @@ export function FormShell({
   onSubmit,
   submit,
   children,
+  closeHref = "/add",
 }: {
+  closeHref?: string;
   title: string;
   onSubmit: (e: React.FormEvent) => void;
   submit: React.ReactNode;
@@ -24,7 +26,7 @@ export function FormShell({
       <header className="relative overflow-hidden rounded-b-[26px] bg-forest px-4 pb-4 pt-[calc(14px+env(safe-area-inset-top))] shadow-[0_4px_14px_rgba(20,50,30,.3)]">
         <JasmineVine className="pointer-events-none absolute -right-3.5 top-0 opacity-55" />
         <div className="relative flex items-center gap-1.5">
-          <Link href="/add" aria-label="Close" className="-ml-2.5 flex size-11 items-center justify-center text-jasmine">
+          <Link href={closeHref} aria-label="Close" className="-ml-2.5 flex size-11 items-center justify-center text-jasmine">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <path d="M6 6l12 12M18 6 6 18" />
             </svg>

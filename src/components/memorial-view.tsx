@@ -49,7 +49,7 @@ export function MemorialView({ cat, onChange }: { cat: Cat; onChange: () => void
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 pb-24">
             <JasmineVine className="pointer-events-none absolute -right-5 top-16 h-[150px] w-[200px] opacity-70" />
             <CatFace cat={cat} size={130} className="border-4 border-jasmine" />
-            <AddPhotoButton cat={cat} hasPhoto={false} onDone={onChange} label="Add his photo" dark />
+            <AddPhotoButton cat={cat} hasPhoto={false} onDone={onChange} label={cat.id === SPOTTY_ID ? "Add his photo" : "Add a photo"} dark />
           </div>
         )}
         <div className="absolute inset-x-0 bottom-0 h-[150px] bg-gradient-to-t from-[rgba(18,46,30,.92)] to-transparent" />

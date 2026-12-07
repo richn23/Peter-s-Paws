@@ -99,9 +99,15 @@ export function MemoryGallery() {
         )}
 
         {cats && (
-          <p className="mt-2 text-center text-[13px] leading-relaxed text-moss">
-            If a cat from The Gardens has died, let us know in the WhatsApp group and we&apos;ll add a memorial for them.
-          </p>
+          <Link
+            href="/memory/add"
+            className="mt-2 flex h-14 items-center justify-center gap-2 rounded-[18px] border-2 border-dashed border-[#8FA690] font-semibold text-leaf no-underline"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            Add a memorial
+          </Link>
         )}
       </div>
     </>

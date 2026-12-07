@@ -75,3 +75,29 @@ export async function lightCandle(catId: string) {
     // Storage blocked: the candle is still saved.
   }
 }
+
+// ---------- Adding a memorial ----------
+
+/** Makes a memorial for a cat already in the app, or for a new cat. Returns the cat's id. */
+export async function addMemorial(m: {
+  catId: string | null;
+  name: string;
+  coat: string;
+  homeBuilding: string | null;
+  photoUrl: string | null;
+  diedOn: string | null;
+  note: string;
+}): Promise<string> {
+  const { data, error } = await getSupabase().rpc("add_memorial", {
+    p_cat: m.catId,
+    p_name: m.name.trim() || null,
+    p_coat: m.coat || null,
+    p_home_building: m.homeBuilding,
+    p_photo_url: m.photoUrl,
+    p_died_on: m.diedOn,
+    p_note: m.note.trim() || null,
+    p_by: getUserName(),
+  });
+  if (error) throw new Error("Sorry, the memorial didn't save. Please try again.");
+  return data as string;
+}
