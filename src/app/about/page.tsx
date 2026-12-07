@@ -35,11 +35,11 @@ export default function AboutPage() {
           <SpottyFace size={72} className="border-[3px] border-leaf" />
           <span className="flex flex-col">
             <span className="font-script text-[30px] font-bold leading-tight text-forest">Why Peter Paws?</span>
-            <span className="text-[13px] italic text-moss">Named for Peter, known as Spotty</span>
+            <span className="text-[13px] italic text-moss">Named for Spotty, aka Peter</span>
           </span>
         </Link>
         <p className="text-[15px] leading-relaxed">
-          Peter was one of the neighbourhood cats of The Gardens. He died on 6 December 2026. This app carries his name so that every
+          Spotty, also called Peter, was one of the neighbourhood cats of The Gardens. He died on 6 December 2026. This app carries his name so that every
           cat here is noticed, helped and remembered.
         </p>
         <Link href={`/cats/${SPOTTY_ID}`} className="-mt-2 text-[14px] font-semibold text-leaf">

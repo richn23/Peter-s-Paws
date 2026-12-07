@@ -77,7 +77,7 @@ function Welcome() {
 
         <div className="mt-auto flex items-center justify-center gap-2.5 text-sm italic text-mint">
           <Jasmine size={22} />
-          In memory of Peter, known as Spotty
+          In memory of Spotty, aka Peter
         </div>
       </div>
     </main>
