@@ -4,6 +4,7 @@ import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { useEffect, useMemo } from "react";
 import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import { useShowing } from "@/lib/use-showing";
 
 // A small map with a pin. When `draggable` is on, the pin can be dragged,
 // or moved by tapping the map.
@@ -46,11 +47,23 @@ export default function PinMap({
     }),
     [onMove],
   );
+  const showing = useShowing();
+  if (!showing) return <div className="h-[190px] rounded-2xl bg-sage" />;
 
   return (
     // "isolate" keeps the map's layers underneath the Save bar when scrolling
     <div className="relative isolate h-[190px] overflow-hidden rounded-2xl border border-[#D5DECB]">
-      <MapContainer center={pos} zoom={18} minZoom={15} maxZoom={19} zoomControl={false} attributionControl={false} className="h-full w-full">
+      {/* On phones one finger scrolls the page; two fingers move and zoom the map. The pin can still be dragged. */}
+      <MapContainer
+        center={pos}
+        zoom={18}
+        minZoom={15}
+        maxZoom={19}
+        zoomControl={false}
+        attributionControl={false}
+        dragging={!L.Browser.mobile}
+        className="h-full w-full"
+      >
         <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" maxZoom={19} />
         <Marker position={pos} icon={pin} draggable={draggable} eventHandlers={handlers} />
         <Follow pos={pos} draggable={draggable} onMove={onMove} />

@@ -11,7 +11,7 @@ import { FeedCard } from "@/components/feed-view";
 import { MemorialView } from "@/components/memorial-view";
 import { PhotoViewer } from "@/components/photo-viewer";
 import { PlaceLink } from "@/components/place-link";
-import { addAkaName, displayName, MAX_AKA, timeAgo, type Cat } from "@/lib/cats";
+import { addAkaName, displayName, sentenceCase, MAX_AKA, timeAgo, type Cat } from "@/lib/cats";
 import { uploadPhoto } from "@/lib/photos";
 import { setCatPhoto } from "@/lib/posts";
 import { useCat, useFeed, useOpenConcerns } from "@/lib/use-cats";
@@ -85,12 +85,12 @@ function Profile({ cat, onChange }: { cat: Cat; onChange: () => void }) {
 
         {/* Quick facts */}
         <div className="grid grid-cols-3 gap-2">
-          <Fact label="Home patch" value={cat.home_building ? `Building ${cat.home_building}` : "Not sure"} />
+          <Fact label="Home patch" value={cat.home_building ? `Building ${cat.home_building}` : null} />
           <Fact
             label="Last seen"
             value={cat.last_seen_at ? timeAgo(cat.last_seen_at) : "Not yet"}
           />
-          <Fact label="Personality" value={cat.personality || "Not sure"} />
+          <Fact label="Personality" value={cat.personality ? sentenceCase(cat.personality) : null} />
         </div>
 
         {cat.last_seen_place && (
@@ -220,12 +220,20 @@ function AddPhoto({ cat, onChange }: { cat: Cat; onChange: () => void }) {
   );
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex flex-col gap-0.5 rounded-[14px] border border-[#E4E9DC] bg-white p-2.5">
+/** A quick fact. An empty one says "Tap to add" and jumps to the details. */
+function Fact({ label, value }: { label: string; value: string | null }) {
+  const inner = (
+    <>
       <span className="text-[11px] text-moss">{label}</span>
-      <span className="text-[14px] font-semibold leading-tight">{value}</span>
-    </div>
+      <span className={`text-[14px] font-semibold leading-tight ${value ? "" : "text-leaf"}`}>{value ?? "Tap to add"}</span>
+    </>
+  );
+  return value ? (
+    <div className="flex flex-col gap-0.5 rounded-[14px] border border-[#E4E9DC] bg-white p-2.5">{inner}</div>
+  ) : (
+    <a href="#about" className="flex flex-col gap-0.5 rounded-[14px] border border-dashed border-leaf/50 bg-white p-2.5 text-ink no-underline">
+      {inner}
+    </a>
   );
 }
 

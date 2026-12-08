@@ -8,7 +8,10 @@ import { AppHeader } from "@/components/app-header";
 import { Jasmine } from "@/components/garden-art";
 import type { PinnedCat } from "@/components/map/cat-map";
 import { useMyLocation } from "@/lib/location";
-import { placeInSentence } from "@/lib/places";
+import { openAddSheet } from "@/components/add-sheet";
+import { CatFace } from "@/components/cat-face";
+import { displayName, matchesSearch, timeAgo } from "@/lib/cats";
+import { inGardens, metresBetween, NEAR_ME_METRES, placeInSentence } from "@/lib/places";
 import type { Concern } from "@/lib/posts";
 import { useCats, useOpenConcerns } from "@/lib/use-cats";
 import { useUserName } from "@/lib/use-user-name";
@@ -46,7 +49,7 @@ const CatMap = dynamic(() => import("@/components/map/cat-map"), {
 function unknownCatPin(c: Concern): PinnedCat {
   return {
     id: `concern-${c.id}`,
-    name: "Unknown cat",
+    name: "Unnamed cat",
     coat: "unknown",
     pattern: null,
     personality: null,
@@ -106,13 +109,34 @@ export function MapHome() {
     return Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 ? [lat, lng] : null;
   }, [params]);
 
-  // Centre on the person the first time we know where they are (unless a spot was asked for).
+  // Centre on the person the first time we know where they are, if they're in The Gardens
+  // (and no spot was asked for). Outside The Gardens, the map stays on the cats.
+  const outside = loc.status === "live" && loc.pos !== null && !inGardens(loc.pos);
   const centredOnce = useRef(false);
   useEffect(() => {
-    if (centredOnce.current || spot || loc.status !== "live" || !loc.pos) return;
+    if (centredOnce.current || spot || loc.status !== "live" || !loc.pos || !inGardens(loc.pos)) return;
     centredOnce.current = true;
     setCentre({ pos: loc.pos, n: Date.now() });
   }, [loc, spot]);
+
+  // Searching right here on the map.
+  const [query, setQuery] = useState("");
+  const matches = query.trim() ? cats.filter((c) => !c.unknown && matchesSearch(c, query)).slice(0, 6) : [];
+
+  // A one-time hint above + for someone new, when no cat has been seen near them lately.
+  const [hintSeen, setHintSeen] = useState(() => typeof window !== "undefined" && localStorage.getItem("peterpaws.hintPlus") === "1");
+  const [now] = useState(() => Date.now());
+  const recentNearby = cats.some(
+    (c) =>
+      c.last_seen_at &&
+      now - new Date(c.last_seen_at).getTime() < 86_400_000 &&
+      (!loc.pos || metresBetween(loc.pos, [c.lat, c.lng]) < NEAR_ME_METRES),
+  );
+  const showHint = Boolean(data) && !hintSeen && !recentNearby;
+  function dismissHint() {
+    localStorage.setItem("peterpaws.hintPlus", "1");
+    setHintSeen(true);
+  }
 
   function showMyLocation() {
     if (loc.status === "live" && loc.pos) setCentre({ pos: loc.pos, n: Date.now() });
@@ -131,20 +155,62 @@ export function MapHome() {
       <div className="absolute inset-x-0 top-0 z-[1000]">
         <AppHeader
           title="Peter Paws"
-          subtitle={data ? `The Gardens · ${cats.length} ${cats.length === 1 ? "cat" : "cats"} nearby` : "The Gardens"}
+          subtitle={data ? `${cats.length} ${cats.length === 1 ? "cat" : "cats"} in The Gardens` : "The Gardens"}
           logo
         >
-          <Link
-            href="/cats"
-            className="flex h-[46px] items-center gap-2.5 rounded-full bg-jasmine px-4 text-[14px] text-[#4A6150] no-underline"
-          >
+          <label className="flex h-[46px] items-center gap-2.5 rounded-full bg-jasmine px-4 text-[#4A6150]">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
               <circle cx="11" cy="11" r="7" />
               <path d="m20 20-4-4" />
             </svg>
-            Find a cat: name, colour or building
-          </Link>
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Find a cat: name, colour or building"
+              aria-label="Find a cat"
+              className="min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-[#4A6150]"
+            />
+          </label>
         </AppHeader>
+
+        {query.trim() && (
+          <div className="mx-3 mt-2 overflow-hidden rounded-2xl bg-jasmine shadow-[0_6px_18px_rgba(20,50,30,.25)]">
+            {matches.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setFocus({ id: c.id, n: Date.now() });
+                }}
+                className="flex w-full items-center gap-3 border-b border-[#EEF1E8] px-3 py-2 text-left last:border-b-0"
+              >
+                <CatFace cat={c} size={40} />
+                <span className="flex flex-1 flex-col">
+                  <span className="font-script text-[20px] font-bold leading-tight text-forest">{displayName(c)}</span>
+                  <span className="text-[12px] text-moss">
+                    {c.last_seen_at ? `Seen ${timeAgo(c.last_seen_at)}` : "Not seen yet"}
+                  </span>
+                </span>
+              </button>
+            ))}
+            {matches.length === 0 && <p className="px-4 py-3 text-[14px] text-moss">No cats on the map match that.</p>}
+            <Link href={`/cats?q=${encodeURIComponent(query.trim())}`} className="block bg-sage/60 px-4 py-2.5 text-[13px] font-semibold text-leaf">
+              See all results on the Cats page
+            </Link>
+          </div>
+        )}
+
+        {outside && (
+          <button
+            type="button"
+            onClick={() => loc.pos && setCentre({ pos: loc.pos, n: Date.now() })}
+            className="mx-auto mt-2 flex h-9 items-center gap-1.5 rounded-full bg-jasmine px-3.5 text-[13px] text-ink shadow-[0_2px_8px_rgba(20,50,30,.25)]"
+          >
+            You&apos;re outside The Gardens · <b className="text-leaf">Show me</b>
+          </button>
+        )}
 
         {injured && (
           <BannerLink
@@ -191,6 +257,19 @@ export function MapHome() {
           <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
         </svg>
       </button>
+
+      {showHint && (
+        <button
+          type="button"
+          onClick={() => {
+            dismissHint();
+            openAddSheet();
+          }}
+          className="absolute bottom-3 left-1/2 z-[1100] -translate-x-1/2 animate-bounce rounded-2xl bg-forest px-4 py-2.5 text-[14px] font-semibold text-jasmine shadow-[0_4px_12px_rgba(20,50,30,.35)] after:absolute after:-bottom-1.5 after:left-1/2 after:size-3 after:-translate-x-1/2 after:rotate-45 after:bg-forest"
+        >
+          Seen a cat? Tap here
+        </button>
+      )}
 
       {error && (
         <p

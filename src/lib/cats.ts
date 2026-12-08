@@ -65,9 +65,14 @@ export async function addAkaName(catId: string, name: string, addedBy: string) {
   }
 }
 
-/** "Ginger", or "Unnamed cat" if nobody knows the name yet. */
-export function displayName(cat: Pick<Cat, "name">) {
-  return cat.name?.trim() || "Unnamed cat";
+/** "Very Gentle" → "Very gentle". */
+export function sentenceCase(text: string) {
+  return text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
+}
+
+/** "Ginger", or "Unnamed cat near Building 108" if nobody knows the name yet. */
+export function displayName(cat: Pick<Cat, "name"> & { home_building?: string | null }) {
+  return cat.name?.trim() || `Unnamed cat${cat.home_building ? ` near Building ${cat.home_building}` : ""}`;
 }
 
 // ---------- Coat colours ----------

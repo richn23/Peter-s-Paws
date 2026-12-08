@@ -45,7 +45,7 @@ export function MomentForm() {
       return;
     }
     if (catIds.length === 0 && !someoneElse) {
-      setError("Please pick who is in it, or choose “Someone else”.");
+      setError("Please pick who is in it, or choose “A cat I don't know”.");
       return;
     }
     if (catIds.length > 0 && !sawThem) {
@@ -114,14 +114,14 @@ export function MomentForm() {
       {loadError && <LoadError message={loadError} onRetry={reload} />}
 
       <PhotoPicker files={photos} onChange={setPhotos} max={4} big label="Add photos" />
-      <p className="-mt-3 text-[12px] text-moss">Please don&apos;t photograph faces, number plates or front doors.</p>
+      <p className="-mt-3 text-[12px] text-moss">Please don&apos;t photograph people&apos;s faces, car number plates or front doors.</p>
 
       <Field label="Who is in it?">
         <CatPicker
           cats={cats}
           selected={catIds}
           onToggle={(id) => setCatIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]))}
-          noneLabel="Someone else"
+          noneLabel="A cat I don't know"
           noneSelected={someoneElse}
           onNone={() => setSomeoneElse((v) => !v)}
         />

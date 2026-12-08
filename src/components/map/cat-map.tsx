@@ -9,6 +9,7 @@ import { catPinFace } from "@/components/map/cat-face";
 import { displayName, timeAgo, type Cat } from "@/lib/cats";
 
 import { GARDENS_CENTRE } from "@/lib/places";
+import { useShowing } from "@/lib/use-showing";
 
 /** A cat that has a place on the map, plus its open concern if there is one. */
 export type PinnedCat = Cat & { lat: number; lng: number; concernId?: string; unknown?: boolean };
@@ -75,6 +76,17 @@ function MapMover({ focus, centre, spot, cats, markers }: Omit<Props, "me"> & { 
     if (centre) map.flyTo(centre.pos, 17, { duration: 0.6 });
   }, [centre, map]);
 
+  // First time the cats arrive, fit them all in view (clear of the header and buttons).
+  const fitted = useRef(false);
+  useEffect(() => {
+    if (fitted.current || spot || centre || cats.length === 0) return;
+    fitted.current = true;
+    map.fitBounds(
+      cats.map((c) => [c.lat, c.lng] as [number, number]),
+      { paddingTopLeft: [40, 200], paddingBottomRight: [40, 110], maxZoom: 17 },
+    );
+  }, [cats, spot, centre, map]);
+
   useEffect(() => {
     if (spot) map.setView(spot, 18);
   }, [spot, map]);
@@ -84,6 +96,8 @@ function MapMover({ focus, centre, spot, cats, markers }: Omit<Props, "me"> & { 
 
 export default function CatMap({ cats, focus, me, centre, spot }: Props) {
   const markers = useRef(new Map<string, L.Marker>());
+  const showing = useShowing();
+  if (!showing) return <div className="h-full w-full bg-sage" />;
 
   return (
     <MapContainer

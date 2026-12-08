@@ -44,15 +44,16 @@ export function LiveLocation({ spot, onMove }: { spot: LiveSpot; onMove: (p: [nu
           <path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" />
           <circle cx="12" cy="9.5" r="2.5" />
         </svg>
-        {describePlace(spot.pos)}
+        {spot.status === "asking" && !spot.moved ? "Finding where you are…" : describePlace(spot.pos)}
         {spot.status === "live" && !spot.moved && <span className="text-moss"> · where you are now</span>}
       </span>
       <p className="text-[12px] text-moss">
         {spot.status === "asking"
-          ? "Finding where you are… If your phone asks, tap Allow."
+          ? "If your phone asks, tap Allow."
           : spot.status === "off"
             ? "Location is off, so the pin starts in The Gardens. Drag it, or tap the map, to the right spot."
-            : "Drag the pin, or tap the map, if the cat was somewhere else."}
+            : "Drag the pin, or tap the map, if the cat was somewhere else."}{" "}
+        Use two fingers to move the map.
       </p>
     </div>
   );

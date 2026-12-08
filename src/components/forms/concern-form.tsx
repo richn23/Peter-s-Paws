@@ -21,20 +21,8 @@ import { uploadPhoto } from "@/lib/photos";
 import { describePlace } from "@/lib/places";
 import { saveConcern, type ConcernKind } from "@/lib/posts";
 
-const KINDS: { value: ConcernKind; title: string; text: string; colour: string; bg: string; icon: React.ReactNode }[] = [
-  {
-    value: "hurt",
-    title: "Hurt or unwell",
-    text: "Puts a red pin and banner on the map",
-    colour: "#B3261E",
-    bg: "#FCEBE8",
-    icon: (
-      <>
-        <path d="M12 3 2 20h20z" />
-        <path d="M12 10v4M12 17h.01" />
-      </>
-    ),
-  },
+// Hurt cats are reported through "I've seen a cat" / "A cat is hurt" instead.
+const KINDS: { value: Exclude<ConcernKind, "hurt">; title: string; text: string; colour: string; bg: string; icon: React.ReactNode }[] = [
   {
     value: "missing",
     title: "Have you seen...?",
@@ -58,7 +46,6 @@ const KINDS: { value: ConcernKind; title: string; text: string; colour: string; 
   },
 ];
 
-const HURT_WHAT = ["Limping", "Wound", "Not eating", "Trapped", "Other"] as const;
 const HELP_WHAT = ["Food", "Vet costs", "Adoption", "Fundraiser", "Other"] as const;
 
 export function ConcernForm() {
@@ -66,9 +53,8 @@ export function ConcernForm() {
   const { cats, error: loadError, reload } = useLivingCats();
   const startKind = params.get("kind") as ConcernKind | null;
 
-  const [kind, setKind] = useState<ConcernKind>(startKind && ["hurt", "missing", "help"].includes(startKind) ? startKind : "hurt");
+  const [kind, setKind] = useState<Exclude<ConcernKind, "hurt">>(startKind === "help" ? "help" : "missing");
   const [catId, setCatId] = useState<string | null>(params.get("cat"));
-  const [unknown, setUnknown] = useState(false);
   const [what, setWhat] = useState<string | null>(null);
   const [details, setDetails] = useState("");
   const [link, setLink] = useState("");
@@ -88,10 +74,6 @@ export function ConcernForm() {
       setError("Please pick the cat who is missing. If they aren't in the app yet, register them first.");
       return;
     }
-    if (kind === "hurt" && !catId && !unknown) {
-      setError("Please pick the cat, or choose “Unknown cat”.");
-      return;
-    }
     if (kind === "help" && !what) {
       setError("Please choose what kind of help is needed.");
       return;
@@ -107,7 +89,7 @@ export function ConcernForm() {
       const photoUrl = photos[0] ? await uploadPhoto(photos[0]) : null;
       const id = await saveConcern({
         kind,
-        catId: unknown ? null : catId,
+        catId,
         what,
         details,
         pos: kind === "help" ? null : pos,
@@ -126,13 +108,12 @@ export function ConcernForm() {
   if (savedId) {
     return (
       <Saved
-        title={kind === "hurt" ? "Alert sent" : kind === "missing" ? "Neighbours asked" : "Request posted"}
+        title={kind === "missing" ? "Neighbours asked" : "Request posted"}
         actions={[
           { href: `/concerns/${savedId}`, label: "See it, and any updates", primary: true },
           { href: "/", label: "Back to the map" },
         ]}
       >
-        {kind === "hurt" && "Neighbours will see a red pin and banner on the map. "}
         {kind === "missing" && "Neighbours will see an amber pin on the map. "}
         The app can&apos;t promise that someone will respond, so if it&apos;s urgent please post in the WhatsApp group
         too. You&apos;ll find a button for that on the next page.
@@ -142,17 +123,17 @@ export function ConcernForm() {
 
   return (
     <FormShell
-      title="Report a concern"
+      title="Missing cat or help"
       onSubmit={submit}
       submit={
-        <SubmitButton busy={busy} tone={kind === "hurt" ? "red" : "green"}>
-          {kind === "hurt" ? "Send alert to neighbours" : kind === "missing" ? "Ask neighbours" : "Post request"}
+        <SubmitButton busy={busy}>
+          {kind === "missing" ? "Ask neighbours" : "Post request"}
         </SubmitButton>
       }
     >
       {loadError && <LoadError message={loadError} onRetry={reload} />}
 
-      <Field label="What kind of concern?">
+      <Field label="What do you need?">
         <div className="flex flex-col gap-2">
           {KINDS.map((x) => {
             const on = x.value === kind;
@@ -190,30 +171,14 @@ export function ConcernForm() {
       <Field label={kind === "help" ? "Which cat? (optional)" : "Which cat?"}>
         <CatPicker
           cats={cats}
-          selected={catId && !unknown ? [catId] : []}
+          selected={catId ? [catId] : []}
           ringColour={k.colour}
           onToggle={(id) => {
             setCatId(catId === id && kind === "help" ? null : id);
-            setUnknown(false);
           }}
-          noneLabel={kind === "hurt" ? "Unknown cat" : undefined}
-          noneSelected={unknown}
-          onNone={
-            kind === "hurt"
-              ? () => {
-                  setUnknown(true);
-                  setCatId(null);
-                }
-              : undefined
-          }
         />
       </Field>
 
-      {kind === "hurt" && (
-        <Field label="What is wrong?">
-          <Chips tone="red" value={what} onChange={setWhat} options={HURT_WHAT.map((w) => ({ value: w, label: w }))} />
-        </Field>
-      )}
       {kind === "help" && (
         <Field label="What is needed?">
           <Chips value={what} onChange={setWhat} options={HELP_WHAT.map((w) => ({ value: w, label: w }))} />
@@ -229,9 +194,7 @@ export function ConcernForm() {
           placeholder={
             kind === "missing"
               ? `Missing since Sunday${cat ? `. ${displayName(cat)} usually sleeps…` : "…"}`
-              : kind === "hurt"
-                ? "Hiding under the car by the bins…"
-                : "What's needed and how people can help…"
+              : "What's needed and how people can help…"
           }
         />
       </Field>

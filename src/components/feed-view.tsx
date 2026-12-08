@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { openAddSheet } from "@/components/add-sheet";
 import { AppHeader } from "@/components/app-header";
 import { CatFace } from "@/components/cat-face";
 import { PlaceLink } from "@/components/place-link";
@@ -265,9 +266,9 @@ export function FeedView() {
           <div className="flex flex-col items-center gap-3 rounded-[18px] border border-line bg-white px-5 py-8 text-center">
             <p className="font-script text-2xl font-bold text-forest">Nothing here yet</p>
             <p className="text-[14px] text-moss">When neighbours share sightings and moments, they&apos;ll appear here, newest first.</p>
-            <Link href="/add" className="flex h-11 items-center rounded-full bg-leaf px-5 font-semibold text-jasmine no-underline">
+            <button type="button" onClick={openAddSheet} className="flex h-11 items-center rounded-full bg-leaf px-5 font-semibold text-jasmine">
               Share something
-            </Link>
+            </button>
           </div>
         )}
       </div>

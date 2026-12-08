@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { AppHeader } from "@/components/app-header";
 import { CatFace } from "@/components/cat-face";
@@ -21,7 +22,8 @@ function catBuilding(cat: Cat) {
 
 export function CatsSearch() {
   const { data: cats, error, loading, reload } = useCats();
-  const [query, setQuery] = useState("");
+  // Text typed in the map's search box comes along.
+  const [query, setQuery] = useState(useSearchParams().get("q") ?? "");
   const [coats, setCoats] = useState<string[]>([]);
   const [building, setBuilding] = useState("");
   const here = useMyLocation(building === NEAR_ME);

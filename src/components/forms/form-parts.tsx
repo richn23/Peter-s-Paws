@@ -1,10 +1,12 @@
 "use client";
 
-import Link from "next/link";
-import { useMemo, useRef } from "react";
+import { useRouter } from "next/navigation";
+import { useMemo, useRef, useState } from "react";
 import { CatFace } from "@/components/cat-face";
 import { JasmineVine } from "@/components/garden-art";
-import { displayName, type Cat } from "@/lib/cats";
+import { displayName, matchesSearch, type Cat } from "@/lib/cats";
+import { useMyLocation } from "@/lib/location";
+import { metresBetween } from "@/lib/places";
 
 // ---------- Page frame: green header with a close button, and a save button at the bottom ----------
 
@@ -13,29 +15,33 @@ export function FormShell({
   onSubmit,
   submit,
   children,
-  closeHref = "/add",
+  closeHref = "/",
 }: {
+  /** Where X goes if there is no screen to go back to. */
   closeHref?: string;
   title: string;
   onSubmit: (e: React.FormEvent) => void;
   submit: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const router = useRouter();
+  // X goes back to wherever the person started.
+  const close = () => (window.history.length > 1 ? router.back() : router.push(closeHref));
   return (
     <form onSubmit={onSubmit} className="flex flex-col">
       <header className="relative overflow-hidden rounded-b-[26px] bg-forest px-4 pb-4 pt-[calc(14px+env(safe-area-inset-top))] shadow-[0_4px_14px_rgba(20,50,30,.3)]">
         <JasmineVine className="pointer-events-none absolute -right-3.5 top-0 opacity-55" />
         <div className="relative flex items-center gap-1.5">
-          <Link href={closeHref} aria-label="Close" className="-ml-2.5 flex size-11 items-center justify-center text-jasmine">
+          <button type="button" onClick={close} aria-label="Close" className="-ml-2.5 flex size-11 items-center justify-center text-jasmine">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <path d="M6 6l12 12M18 6 6 18" />
             </svg>
-          </Link>
+          </button>
           <h1 className="font-script text-[30px] font-bold leading-none text-jasmine">{title}</h1>
         </div>
       </header>
       <div className="flex flex-col gap-5 px-4 pb-28 pt-4">{children}</div>
-      <div className="fixed inset-x-0 bottom-[calc(76px+env(safe-area-inset-bottom))] z-10 mx-auto max-w-md border-t border-line bg-jasmine px-4 py-3">
+      <div className="fixed inset-x-0 bottom-0 z-10 mx-auto max-w-md border-t border-line bg-jasmine px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3">
         {submit}
       </div>
     </form>
@@ -124,7 +130,7 @@ export function Chips<T extends string>({
   );
 }
 
-// ---------- Cat picker: a row of faces ----------
+// ---------- Cat picker: a search box and a row of faces, nearest first ----------
 
 export function CatPicker({
   cats,
@@ -134,62 +140,92 @@ export function CatPicker({
   noneSelected,
   onNone,
   ringColour = "#2F6B3F",
+  sortByNear = true,
 }: {
   cats: Cat[];
   selected: string[];
   onToggle: (id: string) => void;
-  /** e.g. "I don't know this cat" */
+  /** e.g. "A cat I don't know" */
   noneLabel?: string;
   noneSelected?: boolean;
   onNone?: () => void;
   ringColour?: string;
+  /** Put the cats nearest to you first (otherwise most recently seen first). */
+  sortByNear?: boolean;
 }) {
+  const here = useMyLocation(sortByNear).pos;
+  const [query, setQuery] = useState("");
+
+  const shown = useMemo(() => {
+    const distance = (c: Cat) => (here && c.lat != null && c.lng != null ? metresBetween(here, [c.lat, c.lng]) : Infinity);
+    const list = cats.filter((c) => selected.includes(c.id) || matchesSearch(c, query));
+    if (sortByNear && here) list.sort((a, b) => distance(a) - distance(b));
+    // Chosen cats stay at the front so they don't vanish while searching.
+    return [...list.filter((c) => selected.includes(c.id)), ...list.filter((c) => !selected.includes(c.id))];
+  }, [cats, query, here, selected, sortByNear]);
+
   return (
-    <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 pt-1 [scrollbar-width:none]">
-      {cats.map((cat) => {
-        const on = selected.includes(cat.id);
-        return (
-          <button
-            key={cat.id}
-            type="button"
-            aria-pressed={on}
-            onClick={() => onToggle(cat.id)}
-            className="relative flex w-[66px] shrink-0 flex-col items-center gap-1"
-          >
-            <span className="rounded-full" style={{ boxShadow: `0 0 0 3px ${on ? ringColour : "#FFFFFF"}` }}>
-              <CatFace cat={cat} size={56} />
-            </span>
-            {on && (
-              <span
-                className="absolute bottom-6 right-0 flex size-5 items-center justify-center rounded-full border-2 border-cream text-white"
-                style={{ background: ringColour }}
-              >
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M5 12l5 5 9-10" />
-                </svg>
+    <div className="flex flex-col gap-2.5">
+      {cats.length > 6 && (
+        <label className="flex h-11 items-center gap-2 rounded-full border border-[#D5DECB] bg-white px-4 text-moss">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-4-4" />
+          </svg>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search by name or colour"
+            aria-label="Search cats"
+            className="min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-moss"
+          />
+        </label>
+      )}
+      {sortByNear && here && cats.length > 1 && !query && <span className="-mb-1 text-[12px] text-moss">Nearest to you first</span>}
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 pt-1 [scrollbar-width:none]">
+        {shown.map((cat) => {
+          const on = selected.includes(cat.id);
+          return (
+            <button
+              key={cat.id}
+              type="button"
+              aria-pressed={on}
+              onClick={() => onToggle(cat.id)}
+              className="relative flex w-[72px] shrink-0 flex-col items-center gap-1"
+            >
+              <span className="rounded-full" style={{ boxShadow: `0 0 0 3px ${on ? ringColour : "#FFFFFF"}` }}>
+                <CatFace cat={cat} size={56} />
               </span>
-            )}
-            <span className="w-full truncate text-center font-script text-[17px] font-bold text-forest">{displayName(cat)}</span>
-          </button>
-        );
-      })}
+              {on && (
+                <span
+                  className="absolute right-1 top-10 flex size-5 items-center justify-center rounded-full border-2 border-cream text-white"
+                  style={{ background: ringColour }}
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M5 12l5 5 9-10" />
+                  </svg>
+                </span>
+              )}
+              <span className="line-clamp-2 w-full text-center font-script text-[16px] font-bold leading-tight text-forest">{displayName(cat)}</span>
+            </button>
+          );
+        })}
+        {shown.length === 0 && <p className="py-3 text-[14px] text-moss">No cats match that.</p>}
+      </div>
       {noneLabel && onNone && (
         <button
           type="button"
           aria-pressed={noneSelected}
           onClick={onNone}
-          className="flex w-[66px] shrink-0 flex-col items-center gap-1"
+          className={`flex h-12 items-center gap-2.5 rounded-full border-2 border-dashed px-4 text-[15px] font-semibold ${
+            noneSelected ? "border-leaf bg-sage text-forest" : "border-[#8FA690] text-moss"
+          }`}
         >
-          <span
-            className={`flex size-14 items-center justify-center rounded-full border-2 border-dashed ${
-              noneSelected ? "border-leaf bg-sage text-forest" : "border-[#8FA690] text-moss"
-            }`}
-          >
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-          </span>
-          <span className="text-center text-[11px] leading-tight text-moss">{noneLabel}</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          {noneLabel}
         </button>
       )}
     </div>

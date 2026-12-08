@@ -18,7 +18,7 @@ import {
   type CatEdit,
   type EditableField,
 } from "@/lib/cat-details";
-import { COATS, coatInfo, coatList, coatSwatch, formatDateTime as when, timeAgo, type Cat } from "@/lib/cats";
+import { COATS, sentenceCase, coatInfo, coatList, coatSwatch, formatDateTime as when, timeAgo, type Cat } from "@/lib/cats";
 import { BUILDINGS } from "@/lib/places";
 import { useLoad } from "@/lib/use-cats";
 import { getUserName } from "@/lib/user-name";
@@ -42,6 +42,7 @@ function shown(cat: Cat, field: EditableField): string | null {
   if (!v || v === "unknown") return null;
   if (field === "home_building") return `Building ${v}`;
   if (field === "coat") return coatInfo(v).label;
+  if (field === "personality") return sentenceCase(v);
   return CHOICES[field]?.find((c) => c.value === v)?.label ?? v;
 }
 
@@ -69,7 +70,7 @@ export function AboutCat({ cat, name, onChange }: { cat: Cat; name: string; onCh
   }
 
   return (
-    <section className="flex flex-col gap-1 rounded-2xl border border-line bg-white px-4 py-3">
+    <section id="about" className="flex scroll-mt-4 flex-col gap-1 rounded-2xl border border-line bg-white px-4 py-3">
       <h2 className={sectionTitle}>About {name}</h2>
       <p className="-mt-0.5 mb-1 text-[12px] text-moss">Anyone can fix or add a detail. Tap the pencil.</p>
 

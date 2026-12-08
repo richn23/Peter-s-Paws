@@ -197,3 +197,13 @@
 .leaflet-popup-tip {
   background: #fffdf6;
 }
+
+/* The + menu slides up from the bottom */
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}

@@ -148,9 +148,13 @@ export async function registerCat(c: {
   personality: string | null;
   earTipped: boolean;
   marks: string;
-  photoUrl: string;
+  photoUrl: string | null;
   pos: [number, number];
   place: string;
+  /** The sighting that puts the new cat on the map (defaults to "just now"). */
+  seenAt?: Date;
+  condition?: Condition | null;
+  note?: string;
 }): Promise<string> {
   const db = getSupabase();
   const id = crypto.randomUUID();
@@ -179,10 +183,10 @@ export async function registerCat(c: {
     catId: id,
     pos: c.pos,
     place: c.place,
-    seenAt: new Date(),
-    condition: null,
-    note: "",
-    photoUrl: null,
+    seenAt: c.seenAt ?? new Date(),
+    condition: c.condition ?? null,
+    note: c.note ?? "",
+    photoUrl: c.photoUrl,
   });
   return id;
 }

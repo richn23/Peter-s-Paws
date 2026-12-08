@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { openAddSheet } from "@/components/add-sheet";
 
 const iconProps = {
   width: 24,
@@ -65,6 +66,8 @@ export function TabBar() {
 
 /** The tabs themselves. Shown with no tab highlighted while a page is still loading. */
 export function TabBarView({ pathname }: { pathname: string }) {
+  // Forms have their own Save bar at the bottom, so the tabs step aside.
+  if (pathname.startsWith("/add/") || pathname === "/memory/add") return null;
   return (
     <nav
       aria-label="Main"
@@ -76,10 +79,11 @@ export function TabBarView({ pathname }: { pathname: string }) {
 
           if (tab.href === "/add") {
             return (
-              <Link
+              <button
                 key={tab.href}
-                href="/add"
-                aria-label="Add: register a sighting, share a moment, report a concern or register a cat"
+                type="button"
+                onClick={openAddSheet}
+                aria-label="Add: I've seen a cat, a cat is hurt, share a moment, or ask for help"
                 className="flex w-16 justify-center"
               >
                 <span className="-mt-[22px] flex size-14 items-center justify-center rounded-full border-4 border-jasmine bg-leaf text-jasmine shadow-[0_4px_12px_rgba(20,50,30,.3)]">
@@ -87,7 +91,7 @@ export function TabBarView({ pathname }: { pathname: string }) {
                     <path d="M12 5v14M5 12h14" />
                   </svg>
                 </span>
-              </Link>
+              </button>
             );
           }
 

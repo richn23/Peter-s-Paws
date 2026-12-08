@@ -108,7 +108,7 @@ export function RegisterCatForm() {
   if (savedId) {
     return (
       <Saved
-        title="Cat registered"
+        title="Cat added"
         actions={[
           { href: `/cats/${savedId}`, label: name.trim() ? `See ${name.trim()}'s profile` : "See their profile", primary: true },
           { href: "/", label: "See them on the map" },
@@ -163,9 +163,9 @@ export function RegisterCatForm() {
 
   return (
     <FormShell
-      title="Register a new cat"
+      title="Add a cat"
       onSubmit={submit}
-      submit={<SubmitButton busy={busy}>Save cat</SubmitButton>}
+      submit={<SubmitButton busy={busy}>Save</SubmitButton>}
     >
       {loadError && <LoadError message={loadError} onRetry={reload} />}
 

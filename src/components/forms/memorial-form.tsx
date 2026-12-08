@@ -99,6 +99,7 @@ export function MemorialForm() {
 
       <Field label="Which cat?" hint="If they're already in the app, their pin leaves the map.">
         <CatPicker
+          sortByNear={false}
           cats={cats}
           selected={catId && !isNew ? [catId] : []}
           onToggle={(id) => {

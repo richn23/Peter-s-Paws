@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Dancing_Script, Lora } from "next/font/google";
+import { AddSheet } from "@/components/add-sheet";
 import { NameGate } from "@/components/name-gate";
 import { Suspense } from "react";
 import { TabBar, TabBarView } from "@/components/tab-bar";
@@ -38,12 +39,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${lora.variable} ${dancing.variable} antialiased`}>
       <body className="min-h-dvh bg-cream text-ink">
         <NameGate>
-          <div className="mx-auto flex min-h-dvh max-w-md flex-col pb-[calc(84px+env(safe-area-inset-bottom))]">
+          <div className="mx-auto flex min-h-dvh max-w-md flex-col pb-[calc(110px+env(safe-area-inset-bottom))]">
             {children}
           </div>
           <Suspense fallback={<TabBarView pathname="" />}>
             <TabBar />
           </Suspense>
+          <AddSheet />
         </NameGate>
       </body>
     </html>
