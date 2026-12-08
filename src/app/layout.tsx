@@ -21,7 +21,9 @@ export const metadata: Metadata = {
   title: "Peter Paws",
   description: "Looking out for the cats of The Gardens, together.",
   // On iPhone, "Add to Home Screen" opens the app full screen with this name.
-  appleWebApp: { capable: true, title: "Peter Paws", statusBarStyle: "black-translucent" },
+  // "black" (not "black-translucent"): drawing under the clock bar makes iPhones
+  // leave a gap under the bottom tabs.
+  appleWebApp: { capable: true, title: "Peter Paws", statusBarStyle: "black" },
 };
 
 export const viewport: Viewport = {
