@@ -11,7 +11,7 @@ import { useMyLocation } from "@/lib/location";
 import { openAddSheet } from "@/components/add-sheet";
 import { CatFace } from "@/components/cat-face";
 import { displayName, matchesSearch, timeAgo } from "@/lib/cats";
-import { inGardens, metresBetween, NEAR_ME_METRES, placeInSentence } from "@/lib/places";
+import { describePlace, inGardens, metresBetween, NEAR_ME_METRES, placeInSentence } from "@/lib/places";
 import type { Concern } from "@/lib/posts";
 import { useCats, useOpenConcerns } from "@/lib/use-cats";
 import { useUserName } from "@/lib/use-user-name";
@@ -119,6 +119,10 @@ export function MapHome() {
     setCentre({ pos: loc.pos, n: Date.now() });
   }, [loc, spot]);
 
+  // Press and hold on the map to drop a pin, then report a cat at that spot.
+  const [dropped, setDropped] = useState<[number, number] | null>(null);
+  const at = dropped ? `${dropped[0].toFixed(6)},${dropped[1].toFixed(6)}` : "";
+
   // Searching right here on the map.
   const [query, setQuery] = useState("");
   const matches = query.trim() ? cats.filter((c) => !c.unknown && matchesSearch(c, query)).slice(0, 6) : [];
@@ -149,7 +153,7 @@ export function MapHome() {
   return (
     <div className="fixed inset-x-0 top-0 bottom-[calc(76px+env(safe-area-inset-bottom))] mx-auto max-w-md overflow-hidden bg-sage">
       <div className="absolute inset-0 z-0">
-        <CatMap cats={cats} focus={focus} me={loc.pos} centre={centre} spot={spot} />
+        <CatMap cats={cats} focus={focus} me={loc.pos} centre={centre} spot={spot} dropped={dropped} onLongPress={setDropped} />
       </div>
 
       <div className="absolute inset-x-0 top-0 z-[1000]">
@@ -258,7 +262,28 @@ export function MapHome() {
         </svg>
       </button>
 
-      {showHint && (
+      {dropped && (
+        <div className="absolute inset-x-3 bottom-20 z-[1200] flex flex-col gap-2.5 rounded-2xl bg-jasmine p-3.5 shadow-[0_4px_16px_rgba(20,50,30,.35)]">
+          <div className="flex items-center gap-2">
+            <span className="flex-1 text-[15px] font-semibold text-forest">Pin dropped {placeInSentence(describePlace(dropped))}</span>
+            <button type="button" aria-label="Remove the pin" onClick={() => setDropped(null)} className="-mr-1 flex size-9 items-center justify-center text-moss">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
+          </div>
+          <div className="flex gap-2">
+            <Link href={`/add/sighting?at=${at}`} className="flex h-11 flex-1 items-center justify-center rounded-full bg-leaf text-[14px] font-semibold text-jasmine no-underline">
+              I&apos;ve seen a cat here
+            </Link>
+            <Link href={`/add/sighting?hurt=1&at=${at}`} className="flex h-11 items-center justify-center rounded-full bg-alert px-4 text-[14px] font-semibold text-white no-underline">
+              Hurt cat here
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {showHint && !dropped && (
         <button
           type="button"
           onClick={() => {

@@ -14,7 +14,7 @@ import {
   whenToDate,
   type When,
 } from "@/components/forms/form-parts";
-import { LiveLocation, useLiveSpot } from "@/components/forms/live-location";
+import { LiveLocation, spotFromParam, useLiveSpot } from "@/components/forms/live-location";
 import { Saved } from "@/components/forms/saved";
 import { useLivingCats } from "@/components/forms/use-form-cats";
 import { LoadError } from "@/components/load-state";
@@ -35,7 +35,8 @@ export function SightingForm() {
   const [catId, setCatId] = useState<string | null>(params.get("cat"));
   const [unknown, setUnknown] = useState(false);
   const [coats, setCoats] = useState<string[]>([]);
-  const [spot, setPos] = useLiveSpot();
+  // A long press on the home map opens this with that spot already chosen.
+  const [spot, setPos] = useLiveSpot(spotFromParam(params.get("at")));
   const pos = spot.pos;
   const [when, setWhen] = useState<When>("now");
   const [custom, setCustom] = useState("");

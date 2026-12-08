@@ -24,7 +24,61 @@ type Props = {
   centre: { pos: [number, number]; n: number } | null;
   /** A spot opened from a place link, shown with a marker. */
   spot: [number, number] | null;
+  /** A pin dropped with a long press. */
+  dropped?: [number, number] | null;
+  onLongPress?: (p: [number, number]) => void;
 };
+
+const droppedIcon = L.divIcon({
+  className: "",
+  iconSize: [40, 40],
+  iconAnchor: [20, 38],
+  html: `<svg width="40" height="40" viewBox="0 0 24 24" style="filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))"><path d="M12 22s-7-6.2-7-11.5A7 7 0 0 1 19 10.5C19 15.8 12 22 12 22z" fill="#C4683F" stroke="#FFFDF6" stroke-width="1.5"/><circle cx="12" cy="10.5" r="2.6" fill="#FFFDF6"/></svg>`,
+});
+
+/** Press and hold on the map (or right-click on a computer) to drop a pin. */
+function LongPress({ onPress }: { onPress: (p: [number, number]) => void }) {
+  const map = useMap();
+  useEffect(() => {
+    const el = map.getContainer();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let start: [number, number] | null = null;
+    const clear = () => {
+      clearTimeout(timer);
+      start = null;
+    };
+    const down = (e: PointerEvent) => {
+      // A second finger means pinch-zoom, not a long press.
+      if (!e.isPrimary || (e.target as HTMLElement).closest(".leaflet-marker-icon")) return clear();
+      start = [e.clientX, e.clientY];
+      timer = setTimeout(() => {
+        const p = map.mouseEventToLatLng(e);
+        onPress([p.lat, p.lng]);
+        navigator.vibrate?.(30);
+      }, 550);
+    };
+    const move = (e: PointerEvent) => {
+      if (start && Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 10) clear();
+    };
+    const rightClick = (e: L.LeafletMouseEvent) => onPress([e.latlng.lat, e.latlng.lng]);
+    el.addEventListener("pointerdown", down);
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", clear);
+    el.addEventListener("pointercancel", clear);
+    map.on("contextmenu", rightClick);
+    map.on("movestart zoomstart", clear);
+    return () => {
+      clear();
+      el.removeEventListener("pointerdown", down);
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", clear);
+      el.removeEventListener("pointercancel", clear);
+      map.off("contextmenu", rightClick);
+      map.off("movestart zoomstart", clear);
+    };
+  }, [map, onPress]);
+  return null;
+}
 
 function escapeHtml(text: string) {
   return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -94,7 +148,7 @@ function MapMover({ focus, centre, spot, cats, markers }: Omit<Props, "me"> & { 
   return null;
 }
 
-export default function CatMap({ cats, focus, me, centre, spot }: Props) {
+export default function CatMap({ cats, focus, me, centre, spot, dropped, onLongPress }: Props) {
   const markers = useRef(new Map<string, L.Marker>());
   const showing = useShowing();
   if (!showing) return <div className="h-full w-full bg-sage" />;
@@ -176,6 +230,9 @@ export default function CatMap({ cats, focus, me, centre, spot }: Props) {
           />
         </>
       )}
+
+      {dropped && <Marker position={dropped} icon={droppedIcon} interactive={false} zIndexOffset={2000} />}
+      {onLongPress && <LongPress onPress={onLongPress} />}
 
       <MapMover cats={cats} focus={focus} centre={centre} spot={spot} markers={markers} />
     </MapContainer>

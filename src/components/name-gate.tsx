@@ -94,7 +94,7 @@ function Welcome({ onStart }: { onStart: () => void }) {
 const TOUR = [
   {
     title: "Spot a cat?",
-    text: "Tap the + button and choose “I've seen a cat”. It puts them on the map for everyone.",
+    text: "Tap the + button and choose “I've seen a cat”, or press and hold on the map where you saw them.",
     icon: (
       <>
         <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" />

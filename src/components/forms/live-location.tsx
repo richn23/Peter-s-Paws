@@ -9,33 +9,42 @@ const PinMap = dynamic(() => import("@/components/forms/pin-map"), {
   ssr: false,
   loading: () => <div className="h-[190px] rounded-2xl bg-sage" />,
 });
+const MapPicker = dynamic(() => import("@/components/forms/map-picker"), { ssr: false });
 
 export type LiveSpot = {
   pos: [number, number];
   /** "asking" while waiting for the phone, "live" when we have its location, "off" if it said no. */
   status: "asking" | "live" | "off";
-  /** True once the person has dragged the pin themselves. */
+  /** True once the person has chosen the spot themselves. */
   moved: boolean;
 };
 
 /**
  * The pin for a form. It starts at the person's live location and follows it,
- * until they drag the pin to adjust it. If location is off, it starts on The Gardens.
+ * until they move the pin. If location is off, it starts on The Gardens.
+ * `start` (e.g. from a long press on the home map) sets the spot straight away.
  */
-export function useLiveSpot() {
+export function useLiveSpot(start: [number, number] | null = null) {
   const loc = useMyLocation();
-  const [dragged, setDragged] = useState<[number, number] | null>(null);
+  const [chosen, setChosen] = useState<[number, number] | null>(start);
   const spot: LiveSpot = {
-    pos: dragged ?? loc.pos ?? GARDENS_CENTRE,
+    pos: chosen ?? loc.pos ?? GARDENS_CENTRE,
     status: loc.status,
-    moved: dragged !== null,
+    moved: chosen !== null,
   };
-  const move = useCallback((p: [number, number]) => setDragged(p), []);
+  const move = useCallback((p: [number, number]) => setChosen(p), []);
   return [spot, move] as const;
 }
 
-/** A small map with the pin. It can always be dragged (or the map tapped) to adjust it. */
+/** "25.04,55.13" from a link → a spot, or null. */
+export function spotFromParam(value: string | null): [number, number] | null {
+  const [lat, lng] = (value ?? "").split(",").map(Number);
+  return Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 ? [lat, lng] : null;
+}
+
+/** A small map with the pin, plus a big map for choosing the spot when you're not there now. */
 export function LiveLocation({ spot, onMove }: { spot: LiveSpot; onMove: (p: [number, number]) => void }) {
+  const [picking, setPicking] = useState(false);
   return (
     <div className="flex flex-col gap-2">
       <PinMap pos={spot.pos} draggable onMove={onMove} />
@@ -47,14 +56,34 @@ export function LiveLocation({ spot, onMove }: { spot: LiveSpot; onMove: (p: [nu
         {spot.status === "asking" && !spot.moved ? "Finding where you are…" : describePlace(spot.pos)}
         {spot.status === "live" && !spot.moved && <span className="text-moss"> · where you are now</span>}
       </span>
+      <button
+        type="button"
+        onClick={() => setPicking(true)}
+        className="flex h-11 items-center justify-center gap-2 rounded-full border-[1.5px] border-leaf text-[14px] font-semibold text-leaf"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z" />
+          <path d="M9 4v14M15 6v14" />
+        </svg>
+        {spot.status === "live" && !spot.moved ? "Somewhere else? Choose on a big map" : "Choose the spot on a big map"}
+      </button>
       <p className="text-[12px] text-moss">
-        {spot.status === "asking"
+        {spot.status === "asking" && !spot.moved
           ? "If your phone asks, tap Allow."
-          : spot.status === "off"
-            ? "Location is off, so the pin starts in The Gardens. Drag it, or tap the map, to the right spot."
-            : "Drag the pin, or tap the map, if the cat was somewhere else."}{" "}
-        Use two fingers to move the map.
+          : spot.status === "off" && !spot.moved
+            ? "Location is off, so the pin starts in The Gardens. Choose the right spot on the big map."
+            : "You can also drag the pin, or tap the small map."}
       </p>
+      {picking && (
+        <MapPicker
+          start={spot.pos}
+          onCancel={() => setPicking(false)}
+          onDone={(p) => {
+            onMove(p);
+            setPicking(false);
+          }}
+        />
+      )}
     </div>
   );
 }

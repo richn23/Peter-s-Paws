@@ -207,3 +207,10 @@
     transform: translateY(0);
   }
 }
+
+/* Press and hold on the map drops a pin, so stop the phone's own copy/select menu there */
+.leaflet-container {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
