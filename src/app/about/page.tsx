@@ -34,7 +34,7 @@ export default function AboutPage() {
         <Link href={`/cats/${SPOTTY_ID}`} className="flex items-center gap-3.5 text-ink no-underline">
           <SpottyFace size={72} className="border-[3px] border-leaf" />
           <span className="flex flex-col">
-            <span className="font-script text-[30px] font-bold leading-tight text-forest">Why Peter Paws?</span>
+            <span className="font-script text-[30px] font-bold leading-tight text-forest">Why Peter&apos;s Paws?</span>
             <span className="text-[13px] italic text-moss">Named for Spotty, aka Peter</span>
           </span>
         </Link>

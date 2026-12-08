@@ -47,7 +47,7 @@ function Welcome({ onStart }: { onStart: () => void }) {
         <PawLogo size={72} />
 
         <div className="flex flex-col gap-1.5">
-          <h1 className="font-script text-[56px] font-bold leading-none">Peter Paws</h1>
+          <h1 className="font-script text-[56px] font-bold leading-none">Peter&apos;s Paws</h1>
           <p className="text-lg italic text-mint">Looking out for the cats of The Gardens, together.</p>
         </div>
 

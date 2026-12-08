@@ -165,7 +165,7 @@ export default function SettingsPage() {
               </a>
             )}
             <Link href="/about" className="flex min-h-[52px] items-center text-[15px] text-ink no-underline">
-              <span className="flex-1">About Peter Paws</span>
+              <span className="flex-1">About Peter&apos;s Paws</span>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#55685A" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                 <path d="m9 6 6 6-6 6" />
               </svg>

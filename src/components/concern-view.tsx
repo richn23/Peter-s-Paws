@@ -78,7 +78,7 @@ function View({
         ? `${name}${concern.what ? `, ${concern.what.toLowerCase()}` : " needs help"}`
         : `${concern.what ?? "Help"}${cat ? ` for ${displayName(cat)}` : ""}`;
 
-  const shareText = `Peter Paws: ${headline}${concern.place ? ` (${concern.place})` : ""}. ${concern.details ?? ""} ${
+  const shareText = `Peter's Paws: ${headline}${concern.place ? ` (${concern.place})` : ""}. ${concern.details ?? ""} ${
     typeof window !== "undefined" ? window.location.href : ""
   }`.trim();
 

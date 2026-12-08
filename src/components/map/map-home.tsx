@@ -158,7 +158,7 @@ export function MapHome() {
 
       <div className="absolute inset-x-0 top-0 z-[1000]">
         <AppHeader
-          title="Peter Paws"
+          title="Peter's Paws"
           subtitle={data ? `${cats.length} ${cats.length === 1 ? "cat" : "cats"} in The Gardens` : "The Gardens"}
           logo
         >

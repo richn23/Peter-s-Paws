@@ -1,10 +1,10 @@
 import type { MetadataRoute } from "next";
 
-// Lets people add Peter Paws to their home screen, where it opens full screen like an app.
+// Lets people add Peter's Paws to their home screen, where it opens full screen like an app.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Peter Paws",
-    short_name: "Peter Paws",
+    name: "Peter's Paws",
+    short_name: "Peter's Paws",
     description: "Looking out for the cats of The Gardens, together.",
     start_url: "/",
     display: "standalone",

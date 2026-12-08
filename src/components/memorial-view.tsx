@@ -32,7 +32,7 @@ export function MemorialView({ cat, onChange }: { cat: Cat; onChange: () => void
   }
 
   function share() {
-    const text = `Remembering ${name} in The Gardens. Peter Paws: ${window.location.href}`;
+    const text = `Remembering ${name} in The Gardens. Peter's Paws: ${window.location.href}`;
     if (navigator.share) navigator.share({ title: `In memory of ${name}`, text, url: window.location.href }).catch(() => {});
     else shareToWhatsApp(text);
   }
@@ -221,7 +221,7 @@ export function MemorialView({ cat, onChange }: { cat: Cat; onChange: () => void
           </div>
         </section>
 
-        {cat.id === SPOTTY_ID && <p className="text-center text-[14px] italic text-moss">Peter Paws is named in his memory.</p>}
+        {cat.id === SPOTTY_ID && <p className="text-center text-[14px] italic text-moss">Peter&apos;s Paws is named in his memory.</p>}
       </div>
     </>
   );
