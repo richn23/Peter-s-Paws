@@ -5,10 +5,12 @@ import { getSupabase } from "@/lib/supabase";
 
 // Everything people have shared, newest first, for the Feed and the bell.
 
-type Sighting = {
+export type Sighting = {
   id: string;
   cat_id: string | null;
   place: string | null;
+  lat: number | null;
+  lng: number | null;
   seen_at: string;
   condition: Condition | null;
   note: string | null;
@@ -23,6 +25,8 @@ type Moment = {
   photo_urls: string[];
   caption: string | null;
   place: string | null;
+  lat: number | null;
+  lng: number | null;
   created_by: string | null;
   created_at: string;
 };

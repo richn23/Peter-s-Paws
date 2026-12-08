@@ -1,5 +1,5 @@
 // Choices kept only on this phone: which notifications to show in the bell,
-// the buildings you follow, and when you last read your notifications.
+// how far away hurt-cat alerts reach, and when you last read your notifications.
 
 import { useSyncExternalStore } from "react";
 
@@ -7,8 +7,8 @@ export type NotifyKind = "hurt" | "missing" | "moments" | "memorials";
 
 export type Prefs = {
   notify: Record<NotifyKind, boolean>;
-  /** Buildings you follow for hurt-cat alerts. Empty means all of them. */
-  buildings: string[];
+  /** Hurt-cat alerts from near where you are, or from the whole of The Gardens. */
+  hurtRange: "near" | "all";
   /** When you last opened the bell or tapped "Mark all read" (ISO time). */
   readAt: string | null;
 };
@@ -16,7 +16,7 @@ export type Prefs = {
 const KEY = "peterpaws.prefs";
 const DEFAULTS: Prefs = {
   notify: { hurt: true, missing: true, moments: true, memorials: true },
-  buildings: [],
+  hurtRange: "all",
   readAt: null,
 };
 

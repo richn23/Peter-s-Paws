@@ -4,13 +4,12 @@ import Link from "next/link";
 import { useState } from "react";
 import { AppHeader } from "@/components/app-header";
 import { WHATSAPP_GROUP_URL } from "@/lib/config";
-import { BUILDINGS } from "@/lib/places";
 import { clearLocalData, setPrefs, usePrefs, type NotifyKind } from "@/lib/prefs";
 import { setUserName } from "@/lib/user-name";
 import { useUserName } from "@/lib/use-user-name";
 
 const NOTIFY: { kind: NotifyKind; label: string; hint: string }[] = [
-  { kind: "hurt", label: "Hurt or unwell cats", hint: "Near the buildings you follow" },
+  { kind: "hurt", label: "Hurt or unwell cats", hint: "Near you, or across The Gardens (choose below)" },
   { kind: "missing", label: "Missing cats", hint: "“Have you seen...?” posts" },
   { kind: "moments", label: "New moments", hint: "Photos and stories" },
   { kind: "memorials", label: "Memorials", hint: "Candles and memories" },
@@ -31,11 +30,6 @@ export default function SettingsPage() {
     if (!draft.trim()) return;
     setUserName(draft);
     setEditing(false);
-  }
-
-  function toggleBuilding(id: string) {
-    const has = prefs.buildings.includes(id);
-    setPrefs({ buildings: has ? prefs.buildings.filter((b) => b !== id) : [...prefs.buildings, id].sort() });
   }
 
   return (
@@ -116,28 +110,35 @@ export default function SettingsPage() {
           <p className="px-1 text-[12px] text-moss">The app doesn&apos;t send phone notifications yet. Open the bell at the top to see what&apos;s new.</p>
         </section>
 
-        {/* My buildings */}
+        {/* Hurt-cat alerts: how far */}
         <section className="flex flex-col gap-1.5">
-          <h2 className={heading}>My buildings</h2>
+          <h2 className={heading}>Hurt-cat alerts from</h2>
           <div className={box}>
-            <div className="flex flex-wrap gap-2 py-3">
-              {BUILDINGS.map((b) => {
-                const on = prefs.buildings.includes(b.id);
+            <div className="flex gap-2 py-3">
+              {(
+                [
+                  ["near", "Near me"],
+                  ["all", "Whole Gardens"],
+                ] as const
+              ).map(([value, label]) => {
+                const on = prefs.hurtRange === value;
                 return (
                   <button
-                    key={b.id}
+                    key={value}
                     type="button"
                     aria-pressed={on}
-                    onClick={() => toggleBuilding(b.id)}
-                    className={`h-9 rounded-full px-3.5 text-[14px] font-medium ${on ? "bg-leaf text-jasmine" : "border border-[#D5DECB] bg-white text-ink"}`}
+                    onClick={() => setPrefs({ hurtRange: value })}
+                    className={`h-11 flex-1 rounded-full text-[15px] font-semibold ${on ? "bg-leaf text-jasmine" : "border border-[#D5DECB] bg-white text-ink"}`}
                   >
-                    {b.id}
+                    {label}
                   </button>
                 );
               })}
             </div>
             <p className="pb-2.5 text-[12px] text-moss">
-              {prefs.buildings.length ? "Hurt-cat alerts only for these buildings." : "None picked, so you'll see hurt-cat alerts from everywhere."}
+              {prefs.hurtRange === "near"
+                ? "Only hurt cats within about 300 metres of where you are. If your location is off, you'll see them all."
+                : "Every hurt cat in The Gardens."}
             </p>
           </div>
         </section>

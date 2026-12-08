@@ -9,7 +9,6 @@ import { LoadError } from "@/components/load-state";
 import { COATS, coatSwatch, displayName } from "@/lib/cats";
 import { addMemorial } from "@/lib/memories";
 import { uploadPhoto } from "@/lib/photos";
-import { BUILDINGS } from "@/lib/places";
 
 const chip = (on: boolean) =>
   `flex h-10 items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold ${
@@ -28,7 +27,6 @@ export function MemorialForm() {
   const [isNew, setIsNew] = useState(false);
   const [name, setName] = useState("");
   const [coats, setCoats] = useState<string[]>([]);
-  const [building, setBuilding] = useState<string | null>(null);
   const [photos, setPhotos] = useState<File[]>([]);
   const [diedOn, setDiedOn] = useState("");
   const [note, setNote] = useState("");
@@ -58,7 +56,7 @@ export function MemorialForm() {
         catId: isNew ? null : catId,
         name,
         coat: coats.join(","),
-        homeBuilding: building,
+        homeBuilding: null,
         photoUrl,
         diedOn: diedOn || null,
         note,
@@ -142,21 +140,6 @@ export function MemorialForm() {
             </div>
           </Field>
 
-          <Field label="Where did they live? (optional)">
-            <div className="flex flex-wrap gap-2">
-              {BUILDINGS.map((b) => (
-                <button
-                  key={b.id}
-                  type="button"
-                  aria-pressed={building === b.id}
-                  onClick={() => setBuilding(building === b.id ? null : b.id)}
-                  className={chip(building === b.id)}
-                >
-                  {b.id}
-                </button>
-              ))}
-            </div>
-          </Field>
         </>
       )}
 

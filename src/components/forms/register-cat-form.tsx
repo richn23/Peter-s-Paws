@@ -51,7 +51,7 @@ export function RegisterCatForm() {
   function check(): string {
     if (photos.length === 0) return "Please add a photo of the cat's face.";
     if (coats.length === 0) return "Please choose the cat's colour.";
-    if (spot.status === "asking") return "Still finding where you are. Please wait a moment.";
+    if (spot.status === "asking" && !spot.moved) return "Still finding where you are. Please wait a moment.";
     return "";
   }
 
@@ -67,7 +67,7 @@ export function RegisterCatForm() {
         coat: coats.join(","),
         homeBuilding: nearestBuilding(spot.pos),
         personality: personality || null,
-        neutered: good.some((g) => g.startsWith("Ear-tipped")) ? "ear-tipped" : "unknown",
+        earTipped: good.some((g) => g.startsWith("Ear-tipped")),
         marks,
         photoUrl,
         pos: spot.pos,

@@ -146,7 +146,7 @@ export async function registerCat(c: {
   coat: string;
   homeBuilding: string | null;
   personality: string | null;
-  neutered: string;
+  earTipped: boolean;
   marks: string;
   photoUrl: string;
   pos: [number, number];
@@ -161,7 +161,8 @@ export async function registerCat(c: {
     coat: c.coat,
     home_building: c.homeBuilding,
     personality: c.personality,
-    neutered: c.neutered,
+    // An ear tip means the cat has been neutered.
+    ...(c.earTipped ? { neutered: "yes", ear_tip: "yes" } : {}),
     marks: c.marks.trim() || null,
     photo_url: c.photoUrl,
     created_by: by,

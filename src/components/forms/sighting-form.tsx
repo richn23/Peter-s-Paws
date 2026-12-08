@@ -13,14 +13,14 @@ import {
   whenToDate,
   type When,
 } from "@/components/forms/form-parts";
-import { LocationPicker } from "@/components/forms/location-picker";
+import { LiveLocation, useLiveSpot } from "@/components/forms/live-location";
 import { Saved } from "@/components/forms/saved";
-import { useLivingCats, useStartingSpot } from "@/components/forms/use-form-cats";
+import { useLivingCats } from "@/components/forms/use-form-cats";
 import { Chips } from "@/components/forms/form-parts";
 import { LoadError } from "@/components/load-state";
 import { displayName } from "@/lib/cats";
 import { uploadPhoto } from "@/lib/photos";
-import { describePlace } from "@/lib/places";
+import { describePlace, placeInSentence } from "@/lib/places";
 import { saveSighting, type Condition } from "@/lib/posts";
 
 export function SightingForm() {
@@ -29,7 +29,8 @@ export function SightingForm() {
 
   const [catId, setCatId] = useState<string | null>(params.get("cat"));
   const [unknown, setUnknown] = useState(false);
-  const [pos, setPos] = useStartingSpot(true);
+  const [spot, setPos] = useLiveSpot();
+  const pos = spot.pos;
   const [when, setWhen] = useState<When>("now");
   const [custom, setCustom] = useState("");
   const [condition, setCondition] = useState<Condition>("fine");
@@ -86,7 +87,7 @@ export function SightingForm() {
         ]}
       >
         {cat
-          ? `Thank you. If this is ${name}'s most recent sighting, their pin has moved to ${describePlace(pos).toLowerCase()}.`
+          ? `Thank you. If this is ${name}'s most recent sighting, their pin has moved to ${placeInSentence(describePlace(pos))}.`
           : "Thank you. Neighbours can see this sighting even though nobody knows the cat yet."}
       </Saved>
     );
@@ -125,7 +126,7 @@ export function SightingForm() {
       </Field>
 
       <Field label="Where?">
-        <LocationPicker pos={pos} onChange={setPos} />
+        <LiveLocation spot={spot} onMove={setPos} />
       </Field>
 
       <Field label="When?">

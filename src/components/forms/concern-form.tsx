@@ -12,9 +12,9 @@ import {
   SubmitButton,
   TextArea,
 } from "@/components/forms/form-parts";
-import { LocationPicker } from "@/components/forms/location-picker";
+import { LiveLocation, useLiveSpot } from "@/components/forms/live-location";
 import { Saved } from "@/components/forms/saved";
-import { useLivingCats, useStartingSpot } from "@/components/forms/use-form-cats";
+import { useLivingCats } from "@/components/forms/use-form-cats";
 import { LoadError } from "@/components/load-state";
 import { displayName } from "@/lib/cats";
 import { uploadPhoto } from "@/lib/photos";
@@ -73,7 +73,8 @@ export function ConcernForm() {
   const [details, setDetails] = useState("");
   const [link, setLink] = useState("");
   const [photos, setPhotos] = useState<File[]>([]);
-  const [pos, setPos] = useStartingSpot(true);
+  const [spot, setPos] = useLiveSpot();
+  const pos = spot.pos;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [savedId, setSavedId] = useState<string | null>(null);
@@ -248,7 +249,7 @@ export function ConcernForm() {
         </Field>
       ) : (
         <Field label={kind === "missing" ? "Where were they last seen?" : "Where?"}>
-          <LocationPicker pos={pos} onChange={setPos} />
+          <LiveLocation spot={spot} onMove={setPos} />
         </Field>
       )}
 

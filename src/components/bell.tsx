@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { displayName, timeAgo } from "@/lib/cats";
 import { isOpen, type FeedData } from "@/lib/feed";
+import { useMyLocation } from "@/lib/location";
+import { metresBetween, NEAR_ME_METRES, placeInSentence } from "@/lib/places";
 import { setPrefs, usePrefs, type Prefs } from "@/lib/prefs";
 import { useFeed } from "@/lib/use-cats";
 import { useUserName } from "@/lib/use-user-name";
@@ -16,22 +18,23 @@ const GREEN = "#2F6B3F";
 const TERRACOTTA = "#C8693A";
 
 /** Turns recent activity into notifications, following the choices in Settings. */
-function buildNotes(data: FeedData, prefs: Prefs, me: string): Note[] {
+function buildNotes(data: FeedData, prefs: Prefs, me: string, here: [number, number] | null): Note[] {
   const notes: Note[] = [];
   const notMine = (by: string | null) => !me || by !== me;
-  const followed = (place: string | null) =>
-    prefs.buildings.length === 0 || !place || prefs.buildings.some((b) => place.includes(b));
+  // "Near me" only filters when we know where both you and the cat are.
+  const followed = (lat: number | null, lng: number | null) =>
+    prefs.hurtRange === "all" || !here || lat == null || lng == null || metresBetween(here, [lat, lng]) <= NEAR_ME_METRES;
 
   for (const item of data.items) {
     if (item.kind === "concern") {
       const c = item.concern;
       const name = item.cat ? displayName(item.cat) : "An unknown cat";
       if (!isOpen(c) || !notMine(c.created_by)) continue;
-      if (c.kind === "hurt" && prefs.notify.hurt && followed(c.place)) {
+      if (c.kind === "hurt" && prefs.notify.hurt && followed(c.lat, c.lng)) {
         notes.push({
           key: `c${c.id}`,
           href: `/concerns/${c.id}`,
-          title: `${name} is hurt${c.place ? ` ${c.place.toLowerCase()}` : ""}`,
+          title: `${name} is hurt${c.place ? ` ${placeInSentence(c.place)}` : ""}`,
           detail: `${c.what ?? "Needs help"} · ${timeAgo(c.created_at)}`,
           at: c.created_at,
           colour: RED,
@@ -127,7 +130,8 @@ export function Bell() {
   const me = useUserName() ?? "";
   const [open, setOpen] = useState(false);
 
-  const notes = useMemo(() => (data ? buildNotes(data, prefs, me) : []), [data, prefs, me]);
+  const here = useMyLocation(prefs.hurtRange === "near").pos;
+  const notes = useMemo(() => (data ? buildNotes(data, prefs, me, here) : []), [data, prefs, me, here]);
   const isUnread = (n: Note) => !prefs.readAt || n.at > prefs.readAt;
   const unread = notes.filter(isUnread).length;
 

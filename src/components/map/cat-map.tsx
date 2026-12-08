@@ -17,8 +17,12 @@ type Props = {
   cats: PinnedCat[];
   /** When set, the map moves to this cat and opens its card. */
   focus: { id: string; n: number } | null;
-  /** The person's own position, once they tap "Show my location". */
-  me: { pos: [number, number]; n: number } | null;
+  /** The person's live position (the blue dot). */
+  me: [number, number] | null;
+  /** When set, the map moves here (the person, or the locate button). */
+  centre: { pos: [number, number]; n: number } | null;
+  /** A spot opened from a place link, shown with a marker. */
+  spot: [number, number] | null;
 };
 
 function escapeHtml(text: string) {
@@ -56,7 +60,7 @@ function pinIcon(cat: PinnedCat) {
 }
 
 /** Moves the map when the banner is tapped or the person asks for their location. */
-function MapMover({ focus, me, cats, markers }: Props & { markers: React.RefObject<Map<string, L.Marker>> }) {
+function MapMover({ focus, centre, spot, cats, markers }: Omit<Props, "me"> & { markers: React.RefObject<Map<string, L.Marker>> }) {
   const map = useMap();
 
   useEffect(() => {
@@ -68,19 +72,23 @@ function MapMover({ focus, me, cats, markers }: Props & { markers: React.RefObje
   }, [focus, cats, map, markers]);
 
   useEffect(() => {
-    if (me) map.flyTo(me.pos, 18, { duration: 0.6 });
-  }, [me, map]);
+    if (centre) map.flyTo(centre.pos, 17, { duration: 0.6 });
+  }, [centre, map]);
+
+  useEffect(() => {
+    if (spot) map.setView(spot, 18);
+  }, [spot, map]);
 
   return null;
 }
 
-export default function CatMap({ cats, focus, me }: Props) {
+export default function CatMap({ cats, focus, me, centre, spot }: Props) {
   const markers = useRef(new Map<string, L.Marker>());
 
   return (
     <MapContainer
       center={GARDENS_CENTRE}
-      zoom={17}
+      zoom={16}
       minZoom={14}
       maxZoom={19}
       zoomControl={false}
@@ -139,15 +147,23 @@ export default function CatMap({ cats, focus, me }: Props) {
         </Marker>
       ))}
 
-      {me && (
-        <CircleMarker
-          center={me.pos}
-          radius={8}
-          pathOptions={{ color: "#FFFFFF", weight: 3, fillColor: "#1A73E8", fillOpacity: 1 }}
-        />
+      {spot && (
+        <CircleMarker center={spot} radius={14} pathOptions={{ color: "#2F6B3F", weight: 3, fillColor: "#2F6B3F", fillOpacity: 0.2 }} />
       )}
 
-      <MapMover cats={cats} focus={focus} me={me} markers={markers} />
+      {me && (
+        <>
+          <CircleMarker center={me} radius={16} interactive={false} pathOptions={{ stroke: false, fillColor: "#1A73E8", fillOpacity: 0.15 }} />
+          <CircleMarker
+            center={me}
+            radius={8}
+            interactive={false}
+            pathOptions={{ color: "#FFFFFF", weight: 3, fillColor: "#1A73E8", fillOpacity: 1 }}
+          />
+        </>
+      )}
+
+      <MapMover cats={cats} focus={focus} centre={centre} spot={spot} markers={markers} />
     </MapContainer>
   );
 }

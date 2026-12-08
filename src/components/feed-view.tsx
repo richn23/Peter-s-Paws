@@ -4,9 +4,12 @@ import Link from "next/link";
 import { useState } from "react";
 import { AppHeader } from "@/components/app-header";
 import { CatFace } from "@/components/cat-face";
+import { PlaceLink } from "@/components/place-link";
+import { TappablePhoto } from "@/components/photo-viewer";
 import { LoadError, Loading } from "@/components/load-state";
 import { displayName, timeAgo, type Cat } from "@/lib/cats";
 import { isOpen, type FeedItem } from "@/lib/feed";
+import { placeInSentence } from "@/lib/places";
 import type { Concern } from "@/lib/posts";
 import { useFeed } from "@/lib/use-cats";
 
@@ -50,9 +53,8 @@ function Photos({ urls }: { urls: string[] }) {
   if (urls.length === 0) return null;
   return (
     <div className={`grid gap-1.5 ${urls.length > 1 ? "grid-cols-2" : ""}`}>
-      {urls.map((url) => (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img key={url} src={url} alt="" loading="lazy" className={`w-full rounded-[14px] object-cover ${urls.length > 1 ? "h-36" : "max-h-80"}`} />
+      {urls.map((url, i) => (
+        <TappablePhoto key={url} urls={urls} index={i} loading="lazy" className={`w-full rounded-[14px] object-cover ${urls.length > 1 ? "h-36" : "max-h-80"}`} />
       ))}
     </div>
   );
@@ -67,7 +69,7 @@ function PinnedConcern({ concern, cat }: { concern: Concern; cat: Cat | null }) 
     ? `Have you seen ${name}?`
     : help
       ? `${concern.what ?? "Help"} needed${cat ? ` for ${name}` : ""}`
-      : `${cat ? name : "A cat"} is hurt${concern.place ? ` ${concern.place.toLowerCase()}` : ""}`;
+      : `${cat ? name : "A cat"} is hurt${concern.place ? ` ${placeInSentence(concern.place)}` : ""}`;
   const colours = missing
     ? "bg-[#FCEFD0] border-[#EBC977] text-[#6B4600]"
     : help
@@ -102,7 +104,8 @@ export function FeedCard({ item }: { item: FeedItem }) {
             {item.cat ? <CatFace cat={item.cat} size={44} /> : <span className="size-11 shrink-0 rounded-full bg-sage" />}
             <div className="flex flex-1 flex-col gap-0.5">
               <span className="text-[15px]">
-                {item.cat ? <CatName cat={item.cat} /> : <b>An unknown cat</b>} was seen {s.place ? s.place.toLowerCase() : ""}
+                {item.cat ? <CatName cat={item.cat} /> : <b>An unknown cat</b>} was seen{" "}
+                {s.place ? <PlaceLink place={s.place} lat={s.lat} lng={s.lng} inSentence /> : ""}
               </span>
               <span className="text-[12px] text-moss">
                 {s.created_by ? `by ${s.created_by} · ` : ""}
@@ -127,7 +130,14 @@ export function FeedCard({ item }: { item: FeedItem }) {
               <span className="text-[15px] font-semibold">{m.created_by || "A neighbour"}</span>
               <span className="text-[12px] text-moss">
                 {timeAgo(m.created_at)}
-                {m.place ? ` · ${m.place}` : ""}
+                {m.place ? (
+                  <>
+                    {" · "}
+                    <PlaceLink place={m.place} lat={m.lat} lng={m.lng} />
+                  </>
+                ) : (
+                  ""
+                )}
               </span>
             </div>
             <Tag>Moment</Tag>

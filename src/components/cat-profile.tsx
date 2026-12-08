@@ -4,11 +4,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useState } from "react";
 import { CatFace } from "@/components/cat-face";
+import { AboutCat, CatComments, WhereSeen } from "@/components/cat-extras";
 import { JasmineVine } from "@/components/garden-art";
 import { LoadError, Loading } from "@/components/load-state";
 import { FeedCard } from "@/components/feed-view";
 import { MemorialView } from "@/components/memorial-view";
-import { addAkaName, coatInfo, displayName, MAX_AKA, timeAgo, type Cat } from "@/lib/cats";
+import { PhotoViewer } from "@/components/photo-viewer";
+import { PlaceLink } from "@/components/place-link";
+import { addAkaName, displayName, MAX_AKA, timeAgo, type Cat } from "@/lib/cats";
 import { uploadPhoto } from "@/lib/photos";
 import { setCatPhoto } from "@/lib/posts";
 import { useCat, useFeed, useOpenConcerns } from "@/lib/use-cats";
@@ -54,7 +57,7 @@ function Profile({ cat, onChange }: { cat: Cat; onChange: () => void }) {
         </div>
 
         <div className="relative flex flex-col items-center gap-1.5">
-          <CatFace cat={cat} size={132} className="border-4 border-jasmine" />
+          <ProfilePhoto cat={cat} />
           <span className="mt-1.5 text-sm italic text-mint">Known as</span>
           <h1 className="font-script text-5xl font-bold leading-none text-jasmine">{name}</h1>
           {!cat.photo_url && <AddPhoto cat={cat} onChange={onChange} />}
@@ -96,8 +99,10 @@ function Profile({ cat, onChange }: { cat: Cat; onChange: () => void }) {
               <path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" />
               <circle cx="12" cy="9.5" r="2.5" />
             </svg>
-            Last sighting: {cat.last_seen_place}
-            {cat.last_seen_at && `, ${timeAgo(cat.last_seen_at)}`}
+            <span>
+              Last sighting: <PlaceLink place={cat.last_seen_place} lat={cat.lat} lng={cat.lng} />
+              {cat.last_seen_at && `, ${timeAgo(cat.last_seen_at)}`}
+            </span>
           </p>
         )}
 
@@ -118,20 +123,13 @@ function Profile({ cat, onChange }: { cat: Cat; onChange: () => void }) {
             Share a moment with {name}
           </Link>
 
-        {/* About the cat */}
-        <section className="flex flex-col gap-2 rounded-2xl border border-line bg-white px-4 py-3">
-          <h2 className="font-script text-2xl font-bold text-forest">About {name}</h2>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[14px]">
-            <dt className="text-moss">Coat</dt>
-            <dd>{coatInfo(cat.coat).label}{cat.pattern ? `, ${cat.pattern}` : ""}</dd>
-            <dt className="text-moss">Marks</dt>
-            <dd>{cat.marks || "Not sure"}</dd>
-            <dt className="text-moss">Neutered</dt>
-            <dd className="capitalize">{cat.neutered === "unknown" ? "Not sure" : cat.neutered}</dd>
-          </dl>
-        </section>
+        <WhereSeen catId={cat.id} name={name} />
+
+        <AboutCat cat={cat} name={name} onChange={onChange} />
 
         <CatStory catId={cat.id} name={name} />
+
+        <CatComments catId={cat.id} name={name} />
       </div>
     </>
   );
@@ -155,6 +153,21 @@ function CatStory({ catId, name }: { catId: string; name: string }) {
         <FeedCard key={`${item.kind}-${item.id}`} item={item} />
       ))}
     </section>
+  );
+}
+
+/** The big face at the top. With a photo, tapping it opens it full screen. */
+function ProfilePhoto({ cat }: { cat: Cat }) {
+  const [open, setOpen] = useState(false);
+  const face = <CatFace cat={cat} size={132} className="border-4 border-jasmine" />;
+  if (!cat.photo_url) return face;
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} aria-label="Open photo full screen" className="rounded-full">
+        {face}
+      </button>
+      {open && <PhotoViewer urls={[cat.photo_url]} start={0} onClose={() => setOpen(false)} />}
+    </>
   );
 }
 

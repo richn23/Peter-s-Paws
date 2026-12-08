@@ -1,8 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
-import { getCurrentPosition } from "@/lib/location";
+import { useCallback, useState } from "react";
+import { useMyLocation } from "@/lib/location";
 import { describePlace, GARDENS_CENTRE } from "@/lib/places";
 
 const PinMap = dynamic(() => import("@/components/forms/pin-map"), {
@@ -14,52 +14,46 @@ export type LiveSpot = {
   pos: [number, number];
   /** "asking" while waiting for the phone, "live" when we have its location, "off" if it said no. */
   status: "asking" | "live" | "off";
+  /** True once the person has dragged the pin themselves. */
+  moved: boolean;
 };
 
-/** Asks for the phone's location as soon as the form opens. If the answer is no, starts at The Gardens. */
+/**
+ * The pin for a form. It starts at the person's live location and follows it,
+ * until they drag the pin to adjust it. If location is off, it starts on The Gardens.
+ */
 export function useLiveSpot() {
-  const [spot, setSpot] = useState<LiveSpot>({ pos: GARDENS_CENTRE, status: "asking" });
-
-  useEffect(() => {
-    let alive = true;
-    getCurrentPosition()
-      .then((pos) => alive && setSpot({ pos, status: "live" }))
-      .catch(() => alive && setSpot({ pos: GARDENS_CENTRE, status: "off" }));
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  return [spot, (pos: [number, number]) => setSpot((s) => ({ ...s, pos }))] as const;
+  const loc = useMyLocation();
+  const [dragged, setDragged] = useState<[number, number] | null>(null);
+  const spot: LiveSpot = {
+    pos: dragged ?? loc.pos ?? GARDENS_CENTRE,
+    status: loc.status,
+    moved: dragged !== null,
+  };
+  const move = useCallback((p: [number, number]) => setDragged(p), []);
+  return [spot, move] as const;
 }
 
-/** Shows the pin at the phone's location. If location is off, the pin sits on The Gardens and can be dragged. */
+/** A small map with the pin. It can always be dragged (or the map tapped) to adjust it. */
 export function LiveLocation({ spot, onMove }: { spot: LiveSpot; onMove: (p: [number, number]) => void }) {
-  if (spot.status === "asking") {
-    return (
-      <div className="flex h-[190px] flex-col items-center justify-center gap-1 rounded-2xl bg-sage px-6 text-center text-[14px] text-forest">
-        <b>Finding where you are…</b>
-        <span className="text-[13px] text-moss">If your phone asks, tap Allow so the pin goes where you are.</span>
-      </div>
-    );
-  }
-
   return (
     <div className="flex flex-col gap-2">
-      <PinMap pos={spot.pos} draggable={spot.status === "off"} onMove={onMove} />
+      <PinMap pos={spot.pos} draggable onMove={onMove} />
       <span className="flex items-center gap-1.5 text-[14px]">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2F6B3F" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" />
           <circle cx="12" cy="9.5" r="2.5" />
         </svg>
         {describePlace(spot.pos)}
-        {spot.status === "live" && <span className="text-moss"> · your location now</span>}
+        {spot.status === "live" && !spot.moved && <span className="text-moss"> · where you are now</span>}
       </span>
-      {spot.status === "off" && (
-        <p className="text-[12px] text-moss">
-          Location is off, so the pin starts in The Gardens. Drag it, or tap the map, to where the cat hangs out.
-        </p>
-      )}
+      <p className="text-[12px] text-moss">
+        {spot.status === "asking"
+          ? "Finding where you are… If your phone asks, tap Allow."
+          : spot.status === "off"
+            ? "Location is off, so the pin starts in The Gardens. Drag it, or tap the map, to the right spot."
+            : "Drag the pin, or tap the map, if the cat was somewhere else."}
+      </p>
     </div>
   );
 }

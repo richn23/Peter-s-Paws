@@ -12,9 +12,9 @@ import {
   SubmitButton,
   TextArea,
 } from "@/components/forms/form-parts";
-import { LocationPicker } from "@/components/forms/location-picker";
+import { LiveLocation, useLiveSpot } from "@/components/forms/live-location";
 import { Saved } from "@/components/forms/saved";
-import { useLivingCats, useStartingSpot } from "@/components/forms/use-form-cats";
+import { useLivingCats } from "@/components/forms/use-form-cats";
 import { LoadError } from "@/components/load-state";
 import { displayName } from "@/lib/cats";
 import { uploadPhoto } from "@/lib/photos";
@@ -30,7 +30,8 @@ export function MomentForm() {
   const [photos, setPhotos] = useState<File[]>([]);
   const [caption, setCaption] = useState("");
   const [sawThem, setSawThem] = useState<"yes" | "no" | null>(null);
-  const [pos, setPos] = useStartingSpot(false);
+  const [spot, setPos] = useLiveSpot();
+  const pos = spot.pos;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
@@ -151,7 +152,7 @@ export function MomentForm() {
 
       {sawThem === "yes" && (
         <Field label="Where were they?">
-          <LocationPicker pos={pos} onChange={setPos} />
+          <LiveLocation spot={spot} onMove={setPos} />
         </Field>
       )}
 

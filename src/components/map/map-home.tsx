@@ -2,13 +2,16 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AppHeader } from "@/components/app-header";
 import { Jasmine } from "@/components/garden-art";
 import type { PinnedCat } from "@/components/map/cat-map";
-import { getCurrentPosition } from "@/lib/location";
+import { useMyLocation } from "@/lib/location";
+import { placeInSentence } from "@/lib/places";
 import type { Concern } from "@/lib/posts";
 import { useCats, useOpenConcerns } from "@/lib/use-cats";
+import { useUserName } from "@/lib/use-user-name";
 
 /** The red banner opens the concern if there is one, otherwise it shows the cat on the map. */
 function BannerLink({
@@ -49,6 +52,9 @@ function unknownCatPin(c: Concern): PinnedCat {
     personality: null,
     marks: null,
     neutered: "unknown",
+    sex: "unknown",
+    ear_tip: "unknown",
+    notes: null,
     home_building: null,
     photo_url: c.photo_url,
     lat: c.lat!,
@@ -85,23 +91,41 @@ export function MapHome() {
   const injured = cats.find((c) => c.status === "injured");
 
   const [focus, setFocus] = useState<{ id: string; n: number } | null>(null);
-  const [me, setMe] = useState<{ pos: [number, number]; n: number } | null>(null);
-  const [locError, setLocError] = useState("");
+  const [centre, setCentre] = useState<{ pos: [number, number]; n: number } | null>(null);
+  const [showHelp, setShowHelp] = useState(false);
+  const [hideBanner, setHideBanner] = useState(false);
 
-  async function showMyLocation() {
-    setLocError("");
-    try {
-      const pos = await getCurrentPosition();
-      setMe({ pos, n: Date.now() });
-    } catch (e) {
-      setLocError((e as Error).message);
+  // Ask for location once the person has told us their name.
+  const name = useUserName();
+  const loc = useMyLocation(Boolean(name));
+
+  // Opened from a place link ("near Building 108"): show that spot.
+  const params = useSearchParams();
+  const spot = useMemo<[number, number] | null>(() => {
+    const [lat, lng] = (params.get("at") ?? "").split(",").map(Number);
+    return Number.isFinite(lat) && Number.isFinite(lng) && lat !== 0 ? [lat, lng] : null;
+  }, [params]);
+
+  // Centre on the person the first time we know where they are (unless a spot was asked for).
+  const centredOnce = useRef(false);
+  useEffect(() => {
+    if (centredOnce.current || spot || loc.status !== "live" || !loc.pos) return;
+    centredOnce.current = true;
+    setCentre({ pos: loc.pos, n: Date.now() });
+  }, [loc, spot]);
+
+  function showMyLocation() {
+    if (loc.status === "live" && loc.pos) setCentre({ pos: loc.pos, n: Date.now() });
+    else {
+      setHideBanner(false);
+      setShowHelp(true);
     }
   }
 
   return (
     <div className="fixed inset-x-0 top-0 bottom-[calc(76px+env(safe-area-inset-bottom))] mx-auto max-w-md overflow-hidden bg-sage">
       <div className="absolute inset-0 z-0">
-        <CatMap cats={cats} focus={focus} me={me} />
+        <CatMap cats={cats} focus={focus} me={loc.pos} centre={centre} spot={spot} />
       </div>
 
       <div className="absolute inset-x-0 top-0 z-[1000]">
@@ -134,7 +158,7 @@ export function MapHome() {
             </svg>
             <span className="flex-1 text-[14px] leading-snug">
               <b className="font-script text-[20px] font-bold leading-tight">
-                Injured cat {injured.last_seen_place ? injured.last_seen_place.replace(/^Near /, "near ") : "nearby"}
+                Injured cat {injured.last_seen_place ? placeInSentence(injured.last_seen_place) : "nearby"}
               </b>
               <br />
               {injured.concern}
@@ -177,13 +201,37 @@ export function MapHome() {
         </p>
       )}
 
-      {locError && (
-        <p
-          role="status"
-          className="absolute bottom-20 right-4 z-[1000] max-w-[220px] rounded-xl bg-jasmine px-3 py-2 text-[13px] text-ink shadow"
-        >
-          {locError}
-        </p>
+      {loc.status === "off" && !hideBanner && (
+        <div role="status" className="absolute inset-x-3 bottom-20 z-[1000] rounded-2xl bg-jasmine px-4 py-3 text-[14px] text-ink shadow-[0_3px_12px_rgba(20,50,30,.3)]">
+          <div className="flex items-start gap-2">
+            <button type="button" onClick={() => setShowHelp((v) => !v)} className="flex-1 text-left font-semibold text-forest">
+              Turn on location to see cats near you
+              <span className="block text-[12px] font-normal text-moss">{showHelp ? "Hide the steps" : "Tap to see how"}</span>
+            </button>
+            <button type="button" aria-label="Close" onClick={() => setHideBanner(true)} className="-mr-1 -mt-1 flex size-9 items-center justify-center text-moss">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
+          </div>
+          {showHelp && (
+            <ol className="mt-2 list-decimal space-y-1 pl-5 text-[13px] leading-snug">
+              <li>
+                Open your iPhone&apos;s <b>Settings</b> app.
+              </li>
+              <li>
+                Tap <b>Privacy &amp; Security</b>, then <b>Location Services</b>, and make sure it&apos;s on.
+              </li>
+              <li>
+                Scroll down and tap <b>Safari Websites</b> (or your browser), then choose <b>While Using the App</b>.
+              </li>
+              <li>Come back here and pull down to refresh the page.</li>
+              <li className="list-none -ml-5 pt-1 text-moss">
+                If Safari asks &ldquo;Allow peter-paws.vercel.app to use your location?&rdquo;, tap <b>Allow</b>.
+              </li>
+            </ol>
+          )}
+        </div>
       )}
 
       <span className="absolute bottom-1 right-2 z-[1000] rounded bg-white/85 px-1.5 text-[9px] text-[#3C4043]">

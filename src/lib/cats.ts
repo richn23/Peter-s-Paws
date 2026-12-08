@@ -10,6 +10,9 @@ export type Cat = {
   personality: string | null;
   marks: string | null;
   neutered: string;
+  sex: string;
+  ear_tip: string;
+  notes: string | null;
   home_building: string | null;
   photo_url: string | null;
   lat: number | null;
@@ -148,6 +151,11 @@ export function timeAgo(iso: string) {
   if (days === 1) return "yesterday";
   if (days < 14) return `${days} days ago`;
   return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+/** "8 December 2026, 14:05" */
+export function formatDateTime(iso: string) {
+  return `${formatDate(iso)}, ${new Date(iso).toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit" })}`;
 }
 
 export function formatDate(isoDate: string) {

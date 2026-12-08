@@ -1,16 +1,11 @@
-// Buildings 104 to 110, The Gardens, Jebel Ali (positions from OpenStreetMap).
+// Places in The Gardens, Jebel Ali: every building, and how to describe a spot.
 
-export const BUILDINGS: { id: string; lat: number; lng: number }[] = [
-  { id: "104", lat: 25.0425284, lng: 55.1302868 },
-  { id: "105", lat: 25.0413982, lng: 55.129994 },
-  { id: "106", lat: 25.0413712, lng: 55.1307541 },
-  { id: "107", lat: 25.0425311, lng: 55.1310191 },
-  { id: "108", lat: 25.0430715, lng: 55.1305361 },
-  { id: "109", lat: 25.0441047, lng: 55.1298603 },
-  { id: "110", lat: 25.0445809, lng: 55.13078 },
-];
+import { GARDENS_BUILDINGS } from "@/lib/gardens-buildings";
 
-export const GARDENS_CENTRE: [number, number] = [25.0431, 55.1305];
+export const BUILDINGS = GARDENS_BUILDINGS;
+
+/** The middle of The Gardens, used when we don't know where the person is. */
+export const GARDENS_CENTRE: [number, number] = [25.0425, 55.1279];
 
 /** Rough distance in metres (fine for short distances). */
 export function metresBetween(a: [number, number], b: [number, number]) {
@@ -19,24 +14,46 @@ export function metresBetween(a: [number, number], b: [number, number]) {
   return Math.hypot(dLat, dLng);
 }
 
-/** The building within 90 m of the spot, if there is one (e.g. "104"). */
-export function nearestBuilding(pos: [number, number]): string | null {
+function closest(pos: [number, number]) {
   let best: { id: string; d: number } | null = null;
   for (const b of BUILDINGS) {
     const d = metresBetween(pos, [b.lat, b.lng]);
     if (!best || d < best.d) best = { id: b.id, d };
   }
-  return best && best.d < 90 ? best.id : null;
+  return best;
 }
 
-/** "Near Building 104", or "The Gardens" if no known building is close. */
+/** The nearest building, if the spot is in The Gardens (e.g. "104"). */
+export function nearestBuilding(pos: [number, number]): string | null {
+  const best = closest(pos);
+  return best && best.d < 150 ? best.id : null;
+}
+
+/** "Near Building 108", or "Outside The Gardens". */
 export function describePlace(pos: [number, number]) {
   const building = nearestBuilding(pos);
-  if (building) return `Near Building ${building}`;
-  return metresBetween(pos, GARDENS_CENTRE) < 700 ? "The Gardens" : "Outside The Gardens";
+  return building ? `Near Building ${building}` : "Outside The Gardens";
+}
+
+/** "near Building 108" for the middle of a sentence. */
+export function placeInSentence(place: string) {
+  return place.charAt(0).toLowerCase() + place.slice(1);
 }
 
 export function buildingPosition(id: string): [number, number] | null {
   const b = BUILDINGS.find((x) => x.id === id);
   return b ? [b.lat, b.lng] : null;
 }
+
+/** Is the spot within The Gardens (near any building)? */
+export function inGardens(pos: [number, number]) {
+  return nearestBuilding(pos) !== null;
+}
+
+/** A link that opens the map at a spot. */
+export function mapLink(lat: number | null, lng: number | null) {
+  return lat != null && lng != null ? `/?at=${lat.toFixed(6)},${lng.toFixed(6)}` : null;
+}
+
+/** "Near me" means within this distance of the person. */
+export const NEAR_ME_METRES = 300;

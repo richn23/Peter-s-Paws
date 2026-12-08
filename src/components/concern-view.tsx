@@ -4,6 +4,8 @@ import Link from "next/link";
 import { use, useCallback, useState } from "react";
 import { AppHeader } from "@/components/app-header";
 import { CatFace } from "@/components/cat-face";
+import { PlaceLink } from "@/components/place-link";
+import { TappablePhoto } from "@/components/photo-viewer";
 import { LoadError, Loading } from "@/components/load-state";
 import { displayName, fetchCat, timeAgo, type Cat } from "@/lib/cats";
 import { fetchConcern, shareToWhatsApp, updateConcern, type Concern, type ConcernStatus, type ConcernUpdate } from "@/lib/posts";
@@ -99,14 +101,20 @@ function View({
               <span className="text-[13px] text-moss">
                 {concern.created_by ? `${concern.created_by} · ` : ""}
                 {timeAgo(concern.created_at)}
-                {concern.place ? ` · ${concern.place}` : ""}
+                {concern.place ? (
+                  <>
+                    {" · "}
+                    <PlaceLink place={concern.place} lat={concern.lat} lng={concern.lng} />
+                  </>
+                ) : (
+                  ""
+                )}
               </span>
             </div>
           </div>
           {concern.details && <p className="text-[15px] leading-relaxed">{concern.details}</p>}
           {concern.photo_url && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={concern.photo_url} alt="" className="max-h-72 w-full rounded-2xl object-cover" />
+            <TappablePhoto urls={[concern.photo_url]} className="max-h-72 w-full rounded-2xl object-cover" />
           )}
           {concern.link && (
             <a

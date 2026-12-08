@@ -5,6 +5,7 @@ import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { CatFace } from "@/components/cat-face";
 import { Jasmine, JasmineVine } from "@/components/garden-art";
 import { LoadError } from "@/components/load-state";
+import { TappablePhoto } from "@/components/photo-viewer";
 import { displayName, formatDate, timeAgo, type Cat } from "@/lib/cats";
 import { MEMORIAL_CONTENT, SPOTTY_ID } from "@/lib/memorial-content";
 import { addMemory, fetchMemorial, lightCandle, litCandleFor } from "@/lib/memories";
@@ -43,8 +44,12 @@ export function MemorialView({ cat, onChange }: { cat: Cat; onChange: () => void
       {/* Photo across the top */}
       <div className="relative h-[380px] overflow-hidden bg-forest">
         {cat.photo_url ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={cat.photo_url} alt={name} className="absolute inset-0 size-full object-cover" style={{ objectPosition: "30% 40%" }} />
+          <TappablePhoto
+            urls={photos}
+            alt={name}
+            className="absolute inset-0 size-full object-cover"
+            style={{ objectPosition: "30% 40%" }}
+          />
         ) : (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 pb-24">
             <JasmineVine className="pointer-events-none absolute -right-5 top-16 h-[150px] w-[200px] opacity-70" />
@@ -201,11 +206,8 @@ export function MemorialView({ cat, onChange }: { cat: Cat; onChange: () => void
         <section className="flex flex-col gap-2.5">
           <h2 className="font-script text-[30px] font-bold text-forest">Photos</h2>
           <div className="grid grid-cols-3 gap-2">
-            {photos.map((url) => (
-              <a key={url} href={url} target="_blank" rel="noreferrer">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={url} alt={`${name}`} loading="lazy" className="h-[110px] w-full rounded-[14px] object-cover" />
-              </a>
+            {photos.map((url, i) => (
+              <TappablePhoto key={url} urls={photos} index={i} alt={name} loading="lazy" className="h-[110px] w-full rounded-[14px] object-cover" />
             ))}
             <AddPhotoButton
               cat={cat}
