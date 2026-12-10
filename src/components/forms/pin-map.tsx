@@ -48,11 +48,11 @@ export default function PinMap({
     [onMove],
   );
   const showing = useShowing();
-  if (!showing) return <div className="h-[190px] rounded-2xl bg-sage" />;
+  if (!showing) return <div className="h-[240px] rounded-2xl bg-sage" />;
 
   return (
     // "isolate" keeps the map's layers underneath the Save bar when scrolling
-    <div className="relative isolate h-[190px] overflow-hidden rounded-2xl border border-[#D5DECB]">
+    <div className="relative isolate h-[240px] overflow-hidden rounded-2xl border border-[#D5DECB]">
       {/* On phones one finger scrolls the page; two fingers move and zoom the map. The pin can still be dragged. */}
       <MapContainer
         center={pos}

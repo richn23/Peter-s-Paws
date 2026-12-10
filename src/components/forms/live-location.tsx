@@ -7,7 +7,7 @@ import { describePlace, GARDENS_CENTRE } from "@/lib/places";
 
 const PinMap = dynamic(() => import("@/components/forms/pin-map"), {
   ssr: false,
-  loading: () => <div className="h-[190px] rounded-2xl bg-sage" />,
+  loading: () => <div className="h-[240px] rounded-2xl bg-sage" />,
 });
 const MapPicker = dynamic(() => import("@/components/forms/map-picker"), { ssr: false });
 
@@ -47,7 +47,19 @@ export function LiveLocation({ spot, onMove }: { spot: LiveSpot; onMove: (p: [nu
   const [picking, setPicking] = useState(false);
   return (
     <div className="flex flex-col gap-2">
-      <PinMap pos={spot.pos} draggable onMove={onMove} />
+      <div className="relative">
+        <PinMap pos={spot.pos} draggable onMove={onMove} />
+        <button
+          type="button"
+          onClick={() => setPicking(true)}
+          aria-label="Make the map bigger"
+          className="absolute right-2 top-2 z-10 flex size-10 items-center justify-center rounded-full bg-jasmine text-forest shadow-[0_2px_6px_rgba(20,50,30,.3)]"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+          </svg>
+        </button>
+      </div>
       <span className="flex items-center gap-1.5 text-[14px]">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2F6B3F" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" />

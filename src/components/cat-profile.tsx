@@ -243,6 +243,8 @@ function AkaNames({ cat, onChange }: { cat: Cat; onChange: () => void }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const full = cat.aka.length >= MAX_AKA;
+  // A cat with no name yet: the first name someone gives becomes its "Known as" name.
+  const unnamed = !cat.name?.trim();
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -263,7 +265,9 @@ function AkaNames({ cat, onChange }: { cat: Cat; onChange: () => void }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-[13px] font-semibold text-moss">Also known as</span>
+      <span className="text-[13px] font-semibold text-moss">
+        {unnamed ? "Nobody has named them yet. Do you know their name?" : "Also known as"}
+      </span>
       <div className="flex flex-wrap gap-2">
         {cat.aka.map((n) => (
           <span key={n} className="flex items-baseline gap-1.5 rounded-full border border-[#D5DECB] bg-white px-3.5 py-1.5">
@@ -280,7 +284,7 @@ function AkaNames({ cat, onChange }: { cat: Cat; onChange: () => void }) {
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <path d="M12 5v14M5 12h14" />
             </svg>
-            Add the name you use
+            {unnamed ? "Give them a name" : "Add the name you use"}
           </button>
         )}
       </div>
@@ -296,7 +300,7 @@ function AkaNames({ cat, onChange }: { cat: Cat; onChange: () => void }) {
             value={value}
             onChange={(e) => setValue(e.target.value)}
             maxLength={40}
-            placeholder="The name you use"
+            placeholder={unnamed ? "Their name" : "The name you use"}
             className="h-11 min-w-0 flex-1 rounded-[14px] border-[1.5px] border-leaf bg-white px-3.5 text-[15px] outline-none focus:ring-2 focus:ring-leaf/40"
           />
           <button
